@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAnonymously() {
+      return request.auth != null;
+    }
+
+    function validProgressPayload() {
+      return request.resource.data.keys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['status', 'updatedAt'])
+        && request.resource.data.status in ['todo', 'in_progress', 'done']
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Only these predefined task IDs can be updated from the public website.
+    // Visitors may change progress only; they cannot edit task titles, owners or delete tasks.
+    match /taskProgress/{taskId} {
+      allow read: if signedInAnonymously();
+      allow create: if signedInAnonymously()
+        && taskId in [
+          'confirm-mission-brief',
+          'confirm-delegation',
+          'confirm-programme',
+          'confirm-venue',
+          'confirm-flights',
+          'confirm-stay',
+          'confirm-ground-logistics',
+          'final-team-briefing'
+        ]
+        && validProgressPayload();
+      allow update: if signedInAnonymously()
+        && taskId in [
+          'confirm-mission-brief',
+          'confirm-delegation',
+          'confirm-programme',
+          'confirm-venue',
+          'confirm-flights',
+          'confirm-stay',
+          'confirm-ground-logistics',
+          'final-team-briefing'
+        ]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && validProgressPayload();
+      allow delete: if false;
+    }
+
+    // A visitor can read/write only their own anonymous user's checklist.
+    match /personalChecklists/{uid} {
+      allow read: if signedInAnonymously() && request.auth.uid == uid;
+      allow create, update: if signedInAnonymously()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['completed', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['completed', 'updatedAt'])
+        && request.resource.data.completed is list
+        && request.resource.data.completed.size() <= 17
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Everything else is denied by default. Important mission details are deployed as read-only site content.
+  }
+}
