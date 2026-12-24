@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAnonymousVisitor() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function isAllowedTask(taskId) {
+      return taskId in [
+        'confirm-mission-brief',
+        'confirm-delegation',
+        'confirm-programme',
+        'confirm-venue',
+        'confirm-flights',
+        'confirm-stay',
+        'confirm-ground-logistics',
+        'final-team-briefing'
+      ];
+    }
+
+    function hasValidTaskProgress() {
+      return request.resource.data.keys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['status', 'updatedAt'])
+        && request.resource.data.status in ['todo', 'in_progress', 'done']
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Visitors can read and update progress only for the predefined task cards.
+    // They cannot change task titles, descriptions, owners or delete progress records.
+    match /taskProgress/{taskId} {
+      allow read: if isAnonymousVisitor();
+      allow create: if isAnonymousVisitor()
+        && isAllowedTask(taskId)
+        && hasValidTaskProgress();
+      allow update: if isAnonymousVisitor()
+        && isAllowedTask(taskId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && hasValidTaskProgress();
+      allow delete: if false;
+    }
+
+    // Each anonymous browser identity can access only its own checklist document.
+    match /personalChecklists/{uid} {
+      allow read: if isAnonymousVisitor() && request.auth.uid == uid;
+      allow create, update: if isAnonymousVisitor()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['completed', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['completed', 'updatedAt'])
+        && request.resource.data.completed is list
+        && request.resource.data.completed.size() <= 17
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // All other collections and documents are denied unless explicitly permitted above.
+  }
+}
