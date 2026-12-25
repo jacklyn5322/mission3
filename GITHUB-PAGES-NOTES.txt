@@ -1,0 +1,1 @@
+Configured for existing GitHub Pages project URL: https://jacklyn5322.github.io/mission3/\nFirebase project: apdc-mission-3\nAdmin URL: https://jacklyn5322.github.io/mission3/admin/\nThis ZIP does not deploy anything. Review, test, then upload project contents to the existing repository.\n
