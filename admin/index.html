@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4f6f8">
   <title>Mission 3｜管理後台</title>
-  <link rel="stylesheet" href="/admin/styles.css?v=14">
+  <link rel="stylesheet" href="/admin/styles.css?v=15.3">
 </head>
 <body>
   <div id="loginView" class="login-view">
@@ -78,7 +78,8 @@
       <div class="dialog-footer"><p id="dialogError" class="error" role="alert"></p><div><button type="button" id="cancelButton" class="button outline">取消</button><button type="submit" id="saveButton" class="button primary">儲存資料</button></div></div>
     </form>
   </dialog>
+  <dialog id="subItineraryAdminDialog" class="record-dialog subitem-admin-dialog"><div class="subitem-admin-shell"><div class="dialog-heading"><div><p class="eyebrow">DAILY PROGRAMME</p><h2 id="subItineraryAdminTitle">小行程管理</h2><p class="muted">同一視窗連續新增、編輯、刪除及拖拉排序，最後一次儲存。</p></div><button type="button" id="closeSubitemsButton" class="close-button">×</button></div><div id="subItineraryAdminRows"></div><button type="button" class="button outline" id="addSubitemButton">＋ 新增一筆小行程</button><div class="dialog-footer"><span></span><div><button type="button" id="cancelSubitemsButton" class="button outline">取消</button><button type="button" id="saveSubitemsButton" class="button primary">儲存全部小行程</button></div></div></div></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script type="module" src="/admin/js/admin-app.js?v=14"></script>
+  <script type="module" src="/admin/js/admin-app.js?v=15.3"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
   <meta name="description" content="APDC Team Laos Mission 03 planning and coordination website.">
   <title>APDC Mission 03 | Team Laos</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/styles.css?v=15">
+  <link rel="stylesheet" href="assets/styles.css?v=15.3">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -57,6 +57,7 @@
           </div>
           <p class="hero-description">Four days of connection, collaboration and shared progress. One team, moving forward together.</p>
           <p class="hero-slogan">STRONGER <span>TOGETHER</span></p>
+          <p id="missionCountdown" class="mission-countdown" aria-live="polite"></p>
           <div class="hero-cta">
             <a class="button button-yellow" href="#schedule">Explore the programme <span aria-hidden="true">↘</span></a>
             <a class="hero-link" href="#tasks">View team tasks <span aria-hidden="true">→</span></a>
@@ -80,7 +81,8 @@
             <p class="overline"><span class="overline-mark"></span> 01 / DAILY PROGRAMME</p>
             <h2>Four days, one connected plan.</h2>
           </div>
-          <p class="section-intro">Select a date to review its main focus and the step-by-step running order. Detailed activities will be added when the programme is confirmed.</p>
+          <p class="section-intro">Select a date to review the main activities. Choose your name to highlight your assigned programme items.</p>
+          <label class="programme-person-picker">Highlight my programme <select id="programmePersonSelect"><option value="">Select your name</option></select></label>
         </div>
 
         <div class="programme-shell">
@@ -124,7 +126,6 @@
           <button type="button" class="task-view-tab" data-task-view="person">By Person</button>
         </div>
         <div class="task-view-selectors">
-          <label class="task-person-highlight">Highlight my tasks<select id="taskHighlightPerson"><option value="">Select your name</option></select></label>
           <label id="taskProjectSelector" hidden>Choose project<select id="taskProjectFilter"><option value="">All projects</option></select></label>
           <label id="taskPersonSelector" hidden>Choose team member<select id="taskPersonFilter"><option value="">All team members</option></select></label>
         </div>
@@ -207,20 +208,6 @@
         </div>
       </section>
 
-      <section class="content-section" id="dress-code">
-        <div class="section-heading">
-          <div><p class="overline"><span class="overline-mark"></span> 06 / ATTIRE GUIDE</p><h2>Dress for the purpose of each day.</h2></div>
-          <p class="section-intro">This is an initial packing reference only. Confirm final attire against the approved programme and host guidance.</p>
-        </div>
-        <div class="attire-panel surface-panel">
-          <div class="attire-head"><span class="panel-eyebrow">STARTING POINT FOR PACKING</span><span class="pending-badge">SUBJECT TO FINAL AGENDA</span></div>
-          <div class="attire-row"><span class="attire-day">01</span><div class="attire-title"><strong>Arrival & orientation</strong><small>Travel / welcome</small></div><p>Comfortable smart casual or team polo, depending on the arrival arrangements.</p><span class="attire-tag">COMFORT</span></div>
-          <div class="attire-row"><span class="attire-day">02</span><div class="attire-title"><strong>Official sessions</strong><small>Meetings / formal programme</small></div><p>Business attire, following the host's direction for formal sessions and photographs.</p><span class="attire-tag attire-formal">FORMAL</span></div>
-          <div class="attire-row"><span class="attire-day">03</span><div class="attire-title"><strong>Visits & community activities</strong><small>Field programme</small></div><p>Team wear or smart casual with practical footwear suitable for the day's setting.</p><span class="attire-tag">PRACTICAL</span></div>
-          <div class="attire-row"><span class="attire-day">04</span><div class="attire-title"><strong>Closing & departure</strong><small>Farewell / travel home</small></div><p>Smart casual for closing activities and comfortable clothing for the return journey.</p><span class="attire-tag">FLEXIBLE</span></div>
-        </div>
-      </section>
-
       <footer class="site-footer">
         <a class="footer-brand" href="#top"><span class="footer-mark">APDC</span><span><strong>TEAM LAOS</strong><small>2026–2027 · STRONGER TOGETHER</small></span></a>
         <p>Mission 03 coordination space<br>Information will be updated as arrangements are confirmed.</p>
@@ -228,6 +215,9 @@
       </footer>
     </div>
   </main>
+  <dialog id="subItineraryDialog" class="sub-itinerary-dialog" aria-labelledby="subItineraryTitle">
+    <div class="sub-itinerary-dialog-inner"><button type="button" class="sub-itinerary-close" id="closeSubItinerary" aria-label="Close">×</button><p class="overline">PROGRAMME DETAILS</p><h2 id="subItineraryTitle">Activity details</h2><div id="subItineraryItems"></div></div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
 (() => {
@@ -254,6 +244,6 @@
   showView(views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview');
 })();
 </script>
-<script type="module" src="js/app.js?v=15"></script>
+<script type="module" src="js/app.js?v=15.3"></script>
 </body>
 </html>

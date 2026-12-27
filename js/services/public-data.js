@@ -14,6 +14,9 @@ function ensureExtraSection(id, title, eyebrow) {
   return section;
 }
 function scheduleMinutes(value){const m=String(value||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(!m)return 9999;let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap){h=h%12+(ap==='PM'?12:0);}return h*60+Number(m[2]);}
+let currentSubItems = [];
+let currentMembers = [];
+let selectedProgrammeMember = localStorage.getItem('mission3-programme-member') || '';
 function renderSchedule(records) {
   const host = $('#scheduleContent'); if (!host) return;
   const activeTab = $('.day-tab.active')?.dataset.day || '1';
@@ -22,28 +25,35 @@ function renderSchedule(records) {
     .filter(item => String(item.dayNumber ?? item.day ?? '') === activeTab || (isPreparation && item.kind === 'preparation'))
     .sort((a,b)=>scheduleMinutes(a.startTime || a.time)-scheduleMinutes(b.startTime || b.time));
 
+  const peopleSelect = $('#programmePersonSelect');
+  if (peopleSelect) {
+    const keep = selectedProgrammeMember;
+    peopleSelect.innerHTML = '<option value="">Select your name</option>' + currentMembers.map(m=>`<option value="${esc(m.fullName||m.id)}">${esc(m.fullName||m.id)}</option>`).join('');
+    peopleSelect.value = keep;
+    peopleSelect.onchange = () => { selectedProgrammeMember=peopleSelect.value; localStorage.setItem('mission3-programme-member',selectedProgrammeMember); renderSchedule(records); };
+  }
   const cards = dayRecords.map((item,index) => {
-    const time = isPreparation ? (item.date || item.startTime || item.time || 'DATE TBC') : `${item.startTime || item.time || 'TIME TBC'}${item.endTime ? ` – ${item.endTime}` : ''}`;
     const title = item.title || item.item || item.checkpoint || 'Untitled activity';
-    const description = item.description || item.details || '';
-    const steps = String(item.flow || '').split(/\r?\n/).map(step=>step.trim()).filter(Boolean);
-    const venue = item.venue || item.address || '';
     const lead = item.lead || (Array.isArray(item.leadNames) ? item.leadNames.join(', ') : '');
-    return `<article class="programme-activity-card">
-      <div class="programme-activity-time"><span>${String(index+1).padStart(2,'0')}</span><strong>${esc(time)}</strong></div>
-      <div class="programme-activity-main">
-        <div class="programme-activity-heading"><div><span class="programme-activity-kicker">${isPreparation ? 'PREPARATION CHECKPOINT' : 'MAIN ACTIVITY'}</span><h5>${esc(title)}</h5></div><span class="programme-activity-dot" aria-hidden="true"></span></div>
-        ${description ? `<p class="programme-activity-description">${esc(description)}</p>` : ''}
-        ${steps.length ? `<div class="programme-subactivities"><div class="programme-subactivities-label">ACTIVITY FLOW <span>${steps.length} STEPS</span></div><ol>${steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></div>` : ''}
-        ${item.dressCode ? `<div class="programme-dress-code"><span>ATTIRE</span><strong>${esc(item.dressCode)}</strong></div>` : ''}
-        ${(venue || lead) ? `<div class="programme-activity-meta">${venue ? `<div><span>VENUE</span><strong>${esc(venue)}</strong></div>` : ''}${lead ? `<div><span>${isPreparation?'RESPONSIBLE LEAD':'LEAD'}</span><strong>${esc(lead)}</strong></div>` : ''}</div>` : ''}
-      </div>
-    </article>`;
+    const owned = currentSubItems.filter(x=>x.parentScheduleId===item.id && (x.responsibleName===selectedProgrammeMember || (x.responsibleNames||[]).includes(selectedProgrammeMember)));
+    const mainOwned = selectedProgrammeMember && (lead.split(',').map(x=>x.trim()).includes(selectedProgrammeMember) || (item.leadNames||[]).includes(selectedProgrammeMember));
+    return `<button type="button" class="programme-activity-card programme-activity-trigger ${mainOwned||owned.length?'programme-person-highlight':''}" data-open-subitems="${esc(item.id)}">
+      <div class="programme-activity-time"><span>${String(index+1).padStart(2,'0')}</span><strong>${esc(item.startTime || item.time || 'TIME TBC')}${item.endTime ? ` – ${esc(item.endTime)}` : ''}</strong></div>
+      <div class="programme-activity-main"><div class="programme-activity-heading"><div><span class="programme-activity-kicker">MAIN ACTIVITY · VIEW DETAILS</span><h5>${esc(title)}</h5></div><span class="programme-activity-dot" aria-hidden="true"></span></div>
+      ${item.description ? `<p class="programme-activity-description">${esc(item.description)}</p>` : ''}
+      <div class="programme-activity-meta">${item.venue?`<div><span>VENUE</span><strong>${esc(item.venue)}</strong></div>`:''}${lead?`<div><span>LEAD</span><strong>${esc(lead)}</strong></div>`:''}<div><span>SUB-ITINERARIES</span><strong>${currentSubItems.filter(x=>x.parentScheduleId===item.id).length} DETAILS · OPEN ↗</strong></div></div></div>
+    </button>`;
   }).join('');
+  host.innerHTML = `<div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Main programme'}</h4><p>Choose a main activity to view its detailed sub-itinerary.</p></div><span class="flow-state">LIVE DATA</span></div>${cards ? `<div class="programme-activity-list">${cards}</div>` : `<div class="programme-empty-state"><span class="programme-empty-icon">＋</span><h5>Programme details are being prepared</h5><p>No activities have been published for this date yet.</p></div>`}`;
+  host.querySelectorAll('[data-open-subitems]').forEach(button=>button.addEventListener('click',()=>{
+    const parent=records.find(x=>x.id===button.dataset.openSubitems); if(!parent)return;
+    const dialog=$('#subItineraryDialog'), list=$('#subItineraryItems');
+    $('#subItineraryTitle').textContent=parent.title||'Activity details';
+    const items=currentSubItems.filter(x=>x.parentScheduleId===parent.id).sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));
+    list.innerHTML=items.length?items.map((x,i)=>`<article class="sub-itinerary-item ${selectedProgrammeMember && (x.responsibleName===selectedProgrammeMember||(x.responsibleNames||[]).includes(selectedProgrammeMember))?'programme-person-highlight':''}"><span class="sub-itinerary-index">${String(i+1).padStart(2,'0')}</span><div><time>${esc(x.time||'TIME TBC')}</time><h3>${esc(x.activityName||x.title||'Untitled activity')}</h3>${x.description?`<p>${esc(x.description)}</p>`:''}<div class="sub-itinerary-meta">${x.location?`<span>LOCATION · ${esc(x.location)}</span>`:''}${x.responsibleName?`<span>RESPONSIBLE · ${esc(x.responsibleName)}</span>`:''}</div></div></article>`).join(''):'<p class="programme-empty-state">Detailed sub-itinerary will be published soon.</p>';
+    dialog.showModal();
+  }));
 
-  host.innerHTML = `
-    <div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Confirmed programme'}</h4><p>Each main activity is followed by its own step-by-step flow.</p></div><span class="flow-state">LIVE DATA</span></div>
-    ${cards ? `<div class="programme-activity-list">${cards}</div>` : `<div class="programme-empty-state"><span class="programme-empty-icon">＋</span><h5>${isPreparation?'Preparation plan in progress':'Programme details are being prepared'}</h5><p>No activities have been published for this date yet. Confirmed main activities and their sub-steps will appear here.</p></div>`}`;
 }
 
 function renderFlights(records) {
@@ -80,10 +90,9 @@ function renderAccommodation(records) {
 }
 function renderCards(sectionId, records, kind) {
   const section = document.getElementById(sectionId); if(!section) return;
-  const host = section.querySelector('.logistics-grid,.attire-panel,.risk-grid,.dynamic-content'); if(!host) return;
+  const host = section.querySelector('.logistics-grid,.risk-grid,.dynamic-content'); if(!host) return;
   if (!records.length) { host.innerHTML = '<p class="muted">Details will be published when confirmed.</p>'; return; }
   if(kind==='logistics') host.innerHTML=records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map((item,i)=>`<article class="logistics-card"><span class="logistics-index">${String(i+1).padStart(2,'0')}</span><h3>${esc(item.title)}</h3><p>${esc(item.description)}</p><span class="card-status">${esc(item.status||'UPDATED')}</span></article>`).join('');
-  if(kind==='dress') host.innerHTML=records.sort((a,b)=>(a.dayNumber??0)-(b.dayNumber??0)).map(item=>`<div class="attire-row"><span class="attire-day">${esc(item.dayNumber??'')}</span><div class="attire-title"><strong>${esc(item.title)}</strong><small>${esc(item.subtitle||item.styleTag||'')}</small></div><p>${esc(item.description)}</p><span class="attire-tag">${esc(item.styleTag||'GUIDE')}</span></div>`).join('');
   if(kind==='risk') host.innerHTML=records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map((item,i)=>`<article class="risk-card"><span>RISK ${String(i+1).padStart(2,'0')}</span><h3>${esc(item.title)}</h3><p>${esc(item.responsePlan||item.description)}</p><small>RESPONSE LEAD · ${esc(item.responseLead||'TO BE ASSIGNED')}</small></article>`).join('');
 }
 function renderMembers(records) {
@@ -103,11 +112,12 @@ export function subscribePublicData(db, fs) {
     renderSchedule(currentScheduleRecords);
     if (!scheduleTabsBound) { $$('.day-tab').forEach(tab=>tab.addEventListener('click',()=>renderSchedule(currentScheduleRecords))); scheduleTabsBound = true; }
   },false);
+  watch('scheduleSubItems',records=>{currentSubItems=records;renderSchedule(currentScheduleRecords);},false);
+  watch('members',records=>{currentMembers=records;renderSchedule(currentScheduleRecords);},true);
   watch('flights',renderFlights,false);
   watch('accommodation',renderAccommodation,false);
   // Room assignments are part of the public team itinerary and are displayed below the hotel profile.
   watch('logistics',records=>renderCards('logistics',records,'logistics'),false);
-  watch('dressCode',records=>renderCards('dress-code',records,'dress'),false);
   watch('members',renderMembers,false);
   watch('mission',records=>{
     const item=records.find(x=>x.id==='mission-03')||records[0]; if(!item)return;

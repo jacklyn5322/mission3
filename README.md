@@ -44,7 +44,7 @@ Do not put Admin SDK private keys, service-account JSON, passwords or private tr
 
 ## Firestore data model
 
-Collections: `mission`, `schedule`, `tasks`, `taskProgress`, `personalChecklists`, `members`, `flights`, `accommodation`, `transportation`, `logistics`, `dressCode`, `contingencies`, `announcements`, `activityLogs`, `systemSettings`.
+Collections: `mission`, `schedule`, `scheduleSubItems`, `tasks`, `taskProgress`, `members`, `flights`, `accommodation`, `logistics`, `activityLogs`, `systemSettings`.
 
 Public content documents should include `isPublished: true` where the public query requires it. Task definitions should include `isActive: true`. Use Firestore Timestamps for flight `arrivalAt` and `departureAt`; the website formats them in `Asia/Vientiane`.
 
@@ -92,3 +92,8 @@ The Firebase Web App config has been filled for project `apdc-mission-3`. App Ch
 ## V11 Admin Dashboard update
 
 The Admin Dashboard uses bilingual Traditional Chinese / English guided forms. Enter public content in English. See `V11-CHANGELOG.md` for details.
+
+
+## Latest update
+
+See [V15.3-CHANGELOG.md](V15.3-CHANGELOG.md) for the latest Mission 3 countdown, sub-itinerary management, Team Tasks grouping, and Attire Guide removal changes.

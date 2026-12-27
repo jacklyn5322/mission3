@@ -17,7 +17,7 @@ let selectedFilter = "all";
 let selectedTaskView = "all";
 let selectedProjectId = "";
 let selectedPersonId = "";
-let selectedHighlightName = "";
+
 let liveScheduleItems = [];
 let liveMembers = [];
 let taskStates = Object.fromEntries(tasks.map(task => [task.id, "todo"]));
@@ -101,43 +101,29 @@ function renderTasks() {
   let viewTasks = tasks;
   if(selectedTaskView==="project" && selectedProjectId) viewTasks=viewTasks.filter(task=>task.scheduleId===selectedProjectId);
   if(selectedTaskView==="person" && selectedPersonId) viewTasks=viewTasks.filter(task=>(task.ownerMemberIds||[]).includes(selectedPersonId));
-  const filteredTasks = viewTasks.filter(task => {
-    const status = taskStates[task.id] || "todo";
-    return selectedFilter === "all" || status === selectedFilter;
-  });
-
-  const renderCard = task => {
-    const status = taskStates[task.id] || "todo";
-    const index = tasks.indexOf(task) + 1;
-    const linkedProject = liveScheduleItems.find(item=>item.id===task.scheduleId);
-    const projectTitle = task.projectTitle || linkedProject?.title || "";
-    const projectDate = task.projectDate || linkedProject?.date || "";
-    const taskOwnerNames = task.ownerNames?.length ? task.ownerNames : (task.ownerMemberIds||[]).map(id=>liveMembers.find(member=>member.id===id)?.fullName).filter(Boolean);
-    const owners=taskOwnerNames.join(", ");
-    const highlighted=selectedHighlightName && taskOwnerNames.includes(selectedHighlightName);
-    return `<article class="task-card ${status === "done" ? "done" : ""} ${selectedHighlightName ? (highlighted ? "person-highlighted" : "person-dimmed") : ""}" data-task-card="${escapeHtml(task.id)}">
-      <div class="task-card-head"><span class="task-index">${String(index).padStart(2, "0")}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div>
-      <div class="task-copy"><h3>${escapeHtml(task.title || "Untitled task")}</h3><p>${escapeHtml(task.description || "Task details will be added by the organiser.")}</p></div>
-      ${projectTitle?`<div class="task-project-label">${escapeHtml(projectDate || "Date TBC")} · ${escapeHtml(projectTitle || "General project")}</div>`:""}
-      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(taskOwnerNames.join(", ") || task.owner || "To be assigned")}</strong></div>
-      <button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button></div>
-    </article>`;
+  const filteredTasks = viewTasks.filter(task => selectedFilter === "all" || (taskStates[task.id] || "todo") === selectedFilter);
+  const renderTaskLine = task => {
+    const status=taskStates[task.id]||'todo';
+    return `<div class="task-group-item"><div><h4>${escapeHtml(task.title||'Untitled task')}</h4><p>${escapeHtml(task.description||'Task details will be added by the organiser.')}</p><small>${getStatusLabel(status)}</small></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></div>`;
   };
-  let taskMarkup='';
-  if(selectedTaskView==='project' && !selectedProjectId){
+  const renderCard = task => {
+    const status=taskStates[task.id]||'todo';
+    const linked=liveScheduleItems.find(item=>item.id===task.scheduleId);
+    const owners=task.ownerNames?.length?task.ownerNames:(task.ownerMemberIds||[]).map(id=>liveMembers.find(m=>m.id===id)?.fullName).filter(Boolean);
+    return `<article class="task-card ${status==='done'?'done':''}"><div class="task-card-head"><span class="task-index">${String(tasks.indexOf(task)+1).padStart(2,'0')}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div><div class="task-copy"><h3>${escapeHtml(task.title||'Untitled task')}</h3><p>${escapeHtml(task.description||'Task details will be added by the organiser.')}</p></div><div class="task-project-label">${escapeHtml(linked?.title||task.projectTitle||'General task')}</div><div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(owners.join(', ')||task.owner||'To be assigned')}</strong></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></div></article>`;
+  };
+  let markup='';
+  if(selectedTaskView==='project'){
     const groups=new Map();
-    for(const task of filteredTasks){const linked=liveScheduleItems.find(item=>item.id===task.scheduleId);const label=task.projectTitle||linked?.title||'General tasks';if(!groups.has(label))groups.set(label,[]);groups.get(label).push(task);}
-    taskMarkup=[...groups.entries()].map(([label,items])=>`<section class="task-category-group"><h3>${escapeHtml(label)}</h3><div class="task-grid-inner">${items.map(renderCard).join('')}</div></section>`).join('');
-  }else if(selectedTaskView==='person' && !selectedPersonId){
+    filteredTasks.forEach(task=>{const linked=liveScheduleItems.find(x=>x.id===task.scheduleId);const key=task.scheduleId||task.projectTitle||'general';const title=linked?.title||task.projectTitle||'General tasks';if(!groups.has(key))groups.set(key,{title,items:[]});groups.get(key).items.push(task);});
+    markup=[...groups.values()].map(group=>`<article class="task-group-card"><h3>${escapeHtml(group.title)}</h3><div class="task-group-meta">${group.items.length} TASK${group.items.length===1?'':'S'}</div>${group.items.map(renderTaskLine).join('')}</article>`).join('');
+  } else if(selectedTaskView==='person'){
     const groups=new Map();
-    for(const task of filteredTasks){const names=task.ownerNames?.length?task.ownerNames:(task.ownerMemberIds||[]).map(id=>liveMembers.find(member=>member.id===id)?.fullName).filter(Boolean);if(!names.length)names.push('Unassigned');for(const name of names){if(!groups.has(name))groups.set(name,[]);groups.get(name).push(task);}}
-    taskMarkup=[...groups.entries()].map(([label,items])=>`<section class="task-category-group"><h3>${escapeHtml(label)}</h3><div class="task-grid-inner">${items.map(renderCard).join('')}</div></section>`).join('');
-  }else taskMarkup=filteredTasks.map(renderCard).join('');
-  root.innerHTML=taskMarkup||`<div class="empty-filter">There are no tasks in this progress category yet.</div>`;
-
-  $$('[data-cycle-task]', root).forEach(button => {
-    button.addEventListener("click", () => changeTaskStatus(button.dataset.cycleTask));
-  });
+    filteredTasks.forEach(task=>{const names=task.ownerNames?.length?task.ownerNames:(task.ownerMemberIds||[]).map(id=>liveMembers.find(m=>m.id===id)?.fullName).filter(Boolean);(names.length?names:['Unassigned']).forEach(name=>{if(selectedPersonId && name!==liveMembers.find(m=>m.id===selectedPersonId)?.fullName)return;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(task);});});
+    markup=[...groups.entries()].map(([name,items])=>`<article class="task-group-card"><h3>${escapeHtml(name)}</h3><div class="task-group-meta">${items.length} TASK${items.length===1?'':'S'}</div>${items.map(renderTaskLine).join('')}</article>`).join('');
+  } else markup=filteredTasks.map(renderCard).join('');
+  root.innerHTML=markup||`<div class="empty-filter">There are no tasks in this progress category yet.</div>`;
+  $$('[data-cycle-task]',root).forEach(button=>button.addEventListener('click',()=>changeTaskStatus(button.dataset.cycleTask)));
   renderTaskStats();
 }
 
@@ -257,10 +243,9 @@ function setupScheduleTabs() {
 }
 
 function refreshTaskViewOptions(){
-  const project=$('#taskProjectFilter'),person=$('#taskPersonFilter'),highlight=$('#taskHighlightPerson');
+  const project=$('#taskProjectFilter'),person=$('#taskPersonFilter');
   if(project){const keep=selectedProjectId;project.innerHTML='<option value="">All projects</option>'+liveScheduleItems.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.date||'')} · ${escapeHtml(item.title||'Untitled project')}</option>`).join('');project.value=keep;}
   if(person){const keep=selectedPersonId;person.innerHTML='<option value="">All team members</option>'+liveMembers.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.fullName||item.id)}</option>`).join('');person.value=keep;}
-  if(highlight){const keep=selectedHighlightName;highlight.innerHTML='<option value="">Select your name</option>'+[...new Set(liveMembers.map(item=>item.fullName).filter(Boolean))].sort().map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');highlight.value=keep;}
 }
 function setupTaskViews(){
   $$('[data-task-view]').forEach(button=>button.addEventListener('click',()=>{
@@ -272,7 +257,6 @@ function setupTaskViews(){
   }));
   $('#taskProjectFilter')?.addEventListener('change',event=>{selectedProjectId=event.target.value;renderTasks();});
   $('#taskPersonFilter')?.addEventListener('change',event=>{selectedPersonId=event.target.value;renderTasks();});
-  $('#taskHighlightPerson')?.addEventListener('change',event=>{selectedHighlightName=event.target.value;renderTasks();});
   refreshTaskViewOptions();
 }
 function setupFilters() {
@@ -303,16 +287,16 @@ function setupMobileNavigation() {
 }
 
 function updateCountdown() {
-  const target = new Date("2027-03-12T00:00:00");
-  const now = new Date();
-  const days = Math.ceil((target.getTime() - now.getTime()) / 86400000);
-  const label = $("#missionCountdown");
-  if (!label) return;
-  if (days > 1) label.textContent = `${days} days to go`;
-  else if (days === 1) label.textContent = "1 day to go";
-  else if (days === 0) label.textContent = "Starts today";
-  else if (days >= -3) label.textContent = "Mission in progress";
-  else label.textContent = "Mission dates passed";
+  const label = $("#missionCountdown"); if (!label) return;
+  const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Vientiane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const get=t=>parts.find(p=>p.type===t)?.value;
+  const today=`${get('year')}-${get('month')}-${get('day')}`;
+  const start='2027-03-12', end='2027-03-15';
+  const toDay = value => {const [y,m,d]=value.split('-').map(Number);return Date.UTC(y,m-1,d);};
+  const delta=Math.round((toDay(start)-toDay(today))/86400000);
+  if(today<start) label.textContent=`Mission 3 starts in ${delta} ${delta===1?'day':'days'}`;
+  else if(today<=end){const day=Math.round((toDay(today)-toDay(start))/86400000)+1;label.textContent=`Today is Mission 3 Day ${day}`;}
+  else label.hidden=true;
 }
 
 async function connectFirebase() {
@@ -405,6 +389,8 @@ function initialise() {
   setupFilters();
   setupTaskViews();
   setupMobileNavigation();
+  $("#closeSubItinerary")?.addEventListener("click",()=>$("#subItineraryDialog").close());
+  $("#subItineraryDialog")?.addEventListener("click",event=>{if(event.target.id==="subItineraryDialog")event.target.close();});
   renderTasks();
   updateCountdown();
   connectFirebase();
