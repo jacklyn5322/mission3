@@ -7,7 +7,7 @@
   <meta name="description" content="APDC Team Laos Mission 03 planning and coordination website.">
   <title>APDC Mission 03 | Team Laos</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/styles.css?v=15.3">
+  <link rel="stylesheet" href="assets/styles.css?v=15.4">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -26,17 +26,7 @@
           <img src="assets/logos/team-laos.png" alt="APDC Team Laos 2026–2027 Stronger Together logo">
         </a>
       </div>
-      <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-expanded="false" aria-controls="primaryNav">Menu <span aria-hidden="true">☰</span></button>
-      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation">
-        <a href="#overview" data-page-view="overview" class="active">Overview</a>
-        <a href="#schedule" data-page-view="schedule">Programme</a>
-        <a href="#tasks" data-page-view="tasks">Team Tasks</a>
-        <a href="#travel" data-page-view="travel">Travel</a>
-        <a href="#accommodation" data-page-view="accommodation">Accommodation</a>
-        <a href="#logistics" data-page-view="logistics">Logistics</a>
-        <a href="admin/">Admin</a>
-      </nav>
-      <div class="header-status"><span class="status-dot"></span><span id="connectionLabel">LOCAL PREVIEW</span></div>
+      <div class="header-status"><span class="status-dot"></span><span id="connectionLabel">FIREBASE SYNC</span></div>
     </div>
   </header>
 
@@ -58,7 +48,7 @@
           <p class="hero-description">Four days of connection, collaboration and shared progress. One team, moving forward together.</p>
           <p class="hero-slogan">STRONGER <span>TOGETHER</span></p>
           <p id="missionCountdown" class="mission-countdown" aria-live="polite"></p>
-          <div class="hero-cta">
+        <div class="hero-cta">
             <a class="button button-yellow" href="#schedule">Explore the programme <span aria-hidden="true">↘</span></a>
             <a class="hero-link" href="#tasks">View team tasks <span aria-hidden="true">→</span></a>
           </div>
@@ -74,6 +64,18 @@
       </div>
     </section>
 
+    <div class="mission-nav-wrap">
+      <nav class="primary-nav" id="primaryNav" aria-label="Main navigation">
+        <a href="#overview" data-page-view="overview" class="active">Overview</a>
+        <a href="#schedule" data-page-view="schedule">Programme</a>
+        <a href="#tasks" data-page-view="tasks">Team Tasks</a>
+        <a href="#travel" data-page-view="travel">Travel</a>
+        <a href="#accommodation" data-page-view="accommodation">Accommodation</a>
+        <a href="#logistics" data-page-view="logistics">Logistics</a>
+        <a href="admin/">Admin</a>
+      </nav>
+    </div>
+
     <div class="page-container content-container">
       <section class="content-section programme-section" id="schedule">
         <div class="section-heading">
@@ -81,8 +83,7 @@
             <p class="overline"><span class="overline-mark"></span> 01 / DAILY PROGRAMME</p>
             <h2>Four days, one connected plan.</h2>
           </div>
-          <p class="section-intro">Select a date to review the main activities. Choose your name to highlight your assigned programme items.</p>
-          <label class="programme-person-picker">Highlight my programme <select id="programmePersonSelect"><option value="">Select your name</option></select></label>
+          <p class="section-intro">Select a date to review its main focus and the step-by-step running order. Detailed activities will be added when the programme is confirmed.</p>
         </div>
 
         <div class="programme-shell">
@@ -93,6 +94,7 @@
             <button class="day-tab" type="button" role="tab" data-day="4" aria-selected="false"><span class="day-tab-name">Day 4</span><strong>03/15</strong><small>MONDAY</small></button>
             <button class="day-tab before-tab" type="button" role="tab" data-day="before" aria-selected="false"><span class="day-tab-name">Before</span><strong>PRE-MISSION</strong><small>PREPARATION</small></button>
           </div>
+          <div class="programme-person-picker"><label for="programmePersonSelect">Highlight my programme</label><select id="programmePersonSelect"><option value="">Select your name</option></select></div>
           <div class="programme-content" id="scheduleContent" aria-live="polite"></div>
         </div>
 
@@ -121,13 +123,8 @@
           <div class="task-progress-overview"><div class="progress-topline"><span>OVERALL COMPLETION</span><strong id="taskSummaryText">0% complete</strong></div><div class="progress-track"><span id="taskSummaryBar"></span></div></div>
         </div>
         <div class="task-view-tabs" role="tablist" aria-label="Task views">
-          <button type="button" class="task-view-tab active" data-task-view="all">All Tasks</button>
-          <button type="button" class="task-view-tab" data-task-view="project">By Project</button>
+          <button type="button" class="task-view-tab active" data-task-view="project">By Project</button>
           <button type="button" class="task-view-tab" data-task-view="person">By Person</button>
-        </div>
-        <div class="task-view-selectors">
-          <label id="taskProjectSelector" hidden>Choose project<select id="taskProjectFilter"><option value="">All projects</option></select></label>
-          <label id="taskPersonSelector" hidden>Choose team member<select id="taskPersonFilter"><option value="">All team members</option></select></label>
         </div>
         <div class="task-toolbar">
           <div class="filter-tabs" role="group" aria-label="Filter task progress">
@@ -215,9 +212,7 @@
       </footer>
     </div>
   </main>
-  <dialog id="subItineraryDialog" class="sub-itinerary-dialog" aria-labelledby="subItineraryTitle">
-    <div class="sub-itinerary-dialog-inner"><button type="button" class="sub-itinerary-close" id="closeSubItinerary" aria-label="Close">×</button><p class="overline">PROGRAMME DETAILS</p><h2 id="subItineraryTitle">Activity details</h2><div id="subItineraryItems"></div></div>
-  </dialog>
+  <dialog id="programmeDetailDialog" class="programme-detail-dialog"><div class="programme-detail-heading"><div><p class="overline">DAILY PROGRAMME DETAILS</p><h2 id="programmeDetailTitle"></h2></div><button type="button" id="closeProgrammeDetail" aria-label="Close">×</button></div><div id="programmeDetailBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
 (() => {

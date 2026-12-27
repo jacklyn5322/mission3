@@ -78,7 +78,11 @@
       <div class="dialog-footer"><p id="dialogError" class="error" role="alert"></p><div><button type="button" id="cancelButton" class="button outline">取消</button><button type="submit" id="saveButton" class="button primary">儲存資料</button></div></div>
     </form>
   </dialog>
-  <dialog id="subItineraryAdminDialog" class="record-dialog subitem-admin-dialog"><div class="subitem-admin-shell"><div class="dialog-heading"><div><p class="eyebrow">DAILY PROGRAMME</p><h2 id="subItineraryAdminTitle">小行程管理</h2><p class="muted">同一視窗連續新增、編輯、刪除及拖拉排序，最後一次儲存。</p></div><button type="button" id="closeSubitemsButton" class="close-button">×</button></div><div id="subItineraryAdminRows"></div><button type="button" class="button outline" id="addSubitemButton">＋ 新增一筆小行程</button><div class="dialog-footer"><span></span><div><button type="button" id="cancelSubitemsButton" class="button outline">取消</button><button type="button" id="saveSubitemsButton" class="button primary">儲存全部小行程</button></div></div></div></dialog>
+  <dialog id="subitineraryDialog" class="subitinerary-dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">DAILY PROGRAMME</p><h2 id="subitineraryTitle">子行程管理</h2><p class="muted">同一主行程可連續新增、編輯及排序多筆子行程，最後一次儲存。</p></div><button type="button" id="closeSubitinerary" class="close-button">×</button></div>
+    <div id="subitineraryRows" class="subitinerary-rows"></div>
+    <div class="subitinerary-actions"><button type="button" id="addSubitinerary" class="button outline">＋ 新增子行程</button><span id="subitineraryError" class="error"></span><button type="button" id="saveSubitinerary" class="button primary">儲存全部子行程</button></div>
+  </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script type="module" src="/admin/js/admin-app.js?v=15.3"></script>
 </body>

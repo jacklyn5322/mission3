@@ -52,6 +52,7 @@ exports.audit_flights = makeAuditTrigger('flights');
 exports.audit_accommodation = makeAuditTrigger('accommodation');
 exports.audit_transportation = makeAuditTrigger('transportation');
 exports.audit_logistics = makeAuditTrigger('logistics');
+exports.audit_dress_code = makeAuditTrigger('dressCode');
 exports.audit_contingencies = makeAuditTrigger('contingencies');
 exports.audit_announcements = makeAuditTrigger('announcements');
 exports.audit_system_settings = makeAuditTrigger('systemSettings');

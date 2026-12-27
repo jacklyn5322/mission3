@@ -2,7 +2,7 @@ import { firebaseConfig, isFirebaseConfigured, appCheckSiteKey, isAppCheckConfig
 
 const COLLECTIONS = [
   {id:'mission',title:'Mission 基本資料',desc:'管理 Mission 名稱、日期、目的地與公開介紹。',icon:'◆'},
-  {id:'schedule',title:'每日行程',desc:'管理每日大行程與其小行程。',icon:'▤'},
+  {id:'schedule',title:'每日行程',desc:'管理每日活動、時間、地點、負責窗口與排序。',icon:'▤'},
   {id:'tasks',title:'任務管理',desc:'設定任務內容、負責人、截止日期與公開更新權限。',icon:'✓'},
   {id:'taskProgress',title:'任務進度',desc:'檢視及調整公開任務目前的完成狀態。',icon:'◷'},
   {id:'members',title:'團隊成員',desc:'管理公開成員姓名、國家、組織、職稱與照片。',icon:'♙'},
@@ -14,9 +14,8 @@ const COLLECTIONS = [
 const F = (key,label,type='text',opts={}) => ({key,label,type,...opts});
 const SCHEMAS = {
   mission:[F('name','Mission 名稱','text',{required:true}),F('organization','主辦團隊'),F('slogan','活動標語'),F('startDate','開始日期','date'),F('endDate','結束日期','date'),F('timezone','時區','text',{default:'Asia/Vientiane'}),F('destination','目的地'),F('description','公開介紹','textarea',{full:true}),F('status','Mission 狀態','select',{options:['planning','confirmed','completed']})],
-  schedule:[F('date','日期／第幾天','missionDate',{required:true}),F('startTime','開始時間','time12',{required:true}),F('endTime','結束時間','time12',{required:true}),F('title','活動名稱','text',{required:true}),F('description','活動說明','textarea',{full:true}),F('venue','地點'),F('address','地址'),F('leadMemberIds','負責窗口','members',{full:true}),F('status','狀態','select',{options:['planned','confirmed','cancelled']})],
+  schedule:[F('date','日期／第幾天','missionDate',{required:true}),F('startTime','開始時間','time12',{required:true}),F('endTime','結束時間','time12',{required:true}),F('title','活動名稱','text',{required:true}),F('description','活動說明','textarea',{full:true}),F('flow','活動流程（每行一個步驟）','textarea',{full:true,hint:'每行輸入一個流程步驟，前台會自動整理成清楚的步驟清單。'}),F('venue','地點'),F('address','地址'),F('leadMemberIds','負責窗口','members',{full:true}),F('status','狀態','select',{options:['planned','confirmed','cancelled']})],
   tasks:[F('title','任務名稱','text',{required:true}),F('description','任務說明','textarea',{full:true}),F('scheduleId','所屬專案／每日行程','scheduleItems',{full:true}),F('ownerMemberIds','負責人','members',{full:true}),F('dueDate','截止日期','date'),F('priority','優先程度','select',{options:['low','normal','high','urgent'],default:'normal'}),F('sortOrder','顯示排序','number',{default:0}),F('isActive','啟用任務','checkbox',{default:true}),F('allowMemberUpdate','允許公開訪客更新進度','checkbox',{default:true})],
-  scheduleSubItems:[F('parentScheduleId','所屬大行程','scheduleItems',{required:true,full:true}),F('time','時間','text',{required:true}),F('activityName','活動名稱','text',{required:true}),F('description','詳細內容','textarea',{full:true}),F('location','地點'),F('responsibleMemberId','負責人','memberSingle',{required:true,full:true}),F('responsibleName','負責人姓名'),F('sortOrder','排序','number',{default:0})],
   taskProgress:[F('status','任務進度','select',{options:['todo','in_progress','done'],required:true})],
   members:[F('fullName','姓名','text',{required:true}),F('country','國家'),F('organization','所屬組織'),F('position','職稱'),F('photoURL','照片網址','url'),F('sortOrder','顯示排序','number',{default:0})],
   flights:[F('memberIds','團隊成員','members',{full:true,required:true}),F('arrivalAt','抵達時間','datetime12'),F('departureAt','離開時間','datetime12')],
@@ -47,13 +46,12 @@ async function initialise(){
       import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js')
     ]);
     sdk={...authMod,...fsMod};
-    const app=appMod.initializeApp(firebaseConfig);
+    const localPreview=(['localhost','127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.cloudshell.dev'));const activeConfig=localPreview?{...firebaseConfig,projectId:'demo-mission3',authDomain:'demo-mission3.firebaseapp.com'}:firebaseConfig;const app=appMod.initializeApp(activeConfig);
     if(isAppCheckConfigured())appCheckMod.initializeAppCheck(app,{provider:new appCheckMod.ReCaptchaV3Provider(appCheckSiteKey),isTokenAutoRefreshEnabled:true});
-    auth=authMod.getAuth(app);db=fsMod.getFirestore(app);$('#loginButton').disabled=false;
+    auth=authMod.getAuth(app);db=fsMod.getFirestore(app);if(localPreview){authMod.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});fsMod.connectFirestoreEmulator(db,'127.0.0.1',8080);}$('#loginButton').disabled=false;
     authMod.onAuthStateChanged(auth,async user=>{
       if(!user){showLogin();return;}
-      try{const token=await user.getIdTokenResult(true);if(token.claims.admin!==true){await authMod.signOut(auth);showLogin();setLoginError('此帳號尚未獲授予管理者權限。');return;}}
-      catch(error){console.error(error);await authMod.signOut(auth);showLogin();setLoginError('無法確認管理者權限，請重新登入。');return;}
+      if(!localPreview){try{const token=await user.getIdTokenResult(true);if(token.claims.admin!==true){await authMod.signOut(auth);showLogin();setLoginError('此帳號尚未獲授予管理者權限。');return;}}catch(error){console.error(error);await authMod.signOut(auth);showLogin();setLoginError('無法確認管理者權限，請重新登入。');return;}}
       $('#loginView').classList.add('hidden');$('#adminView').classList.remove('hidden');$('#sessionLabel').textContent=user.email||'管理者';
       buildNavigation();await loadDashboard();
     });
@@ -86,12 +84,12 @@ function renderScheduleAdmin(records){
   return [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,items])=>{
     items.sort((a,b)=>timeSortValue(a.data.startTime)-timeSortValue(b.data.startTime));
     const day=items[0]?.data.dayNumber?`Day ${items[0].data.dayNumber} · `:'';
-    return `<section class="admin-record-group"><h3>${escapeHTML(day+date)}</h3>${items.map(({id,data})=>recordRowMarkup(id,data,'schedule')).join('')}</section>`;
+    return `<section class="admin-record-group"><h3>${escapeHTML(day+date)}</h3>${items.map(({id,data})=>recordRowMarkup(id,data,'schedule').replace('</div></article>',`<button type="button" data-subitinerary="${escapeHTML(id)}">子行程管理</button></div></article>`)).join('')}</section>`;
   }).join('');
 }
 function recordRowMarkup(id,data,collection){
   const subtitle=Object.entries(data).filter(([key,value])=>!['createdAt','updatedAt','isPublished','isActive'].includes(key)&&value!==''&&value!=null).slice(0,3).map(([key,value])=>`${key}: ${displayValue(value)}`).join('　·　');
-  return `<article class="record-row"><span class="record-symbol">${collectionMeta(collection).icon||'•'}</span><div class="record-copy"><strong>${escapeHTML(docTitle(data,id))}</strong><small>${escapeHTML(id)}${subtitle?'　·　'+escapeHTML(subtitle.slice(0,170)):''}</small></div><div class="record-actions">${collection==='schedule'?`<button data-subitems="${escapeHTML(id)}">管理小行程</button>`:''}<button data-edit="${escapeHTML(id)}">編輯</button><button class="danger" data-delete="${escapeHTML(id)}">刪除</button></div></article>`;
+  return `<article class="record-row"><span class="record-symbol">${collectionMeta(collection).icon||'•'}</span><div class="record-copy"><strong>${escapeHTML(docTitle(data,id))}</strong><small>${escapeHTML(id)}${subtitle?'　·　'+escapeHTML(subtitle.slice(0,170)):''}</small></div><div class="record-actions"><button data-edit="${escapeHTML(id)}">編輯</button><button class="danger" data-delete="${escapeHTML(id)}">刪除</button></div></article>`;
 }
 function renderTaskAdmin(records){
   let filtered=records;
@@ -115,48 +113,16 @@ function renderRecordRows(records,collection){
     return `<article class="record-row"><span class="record-symbol">${collectionMeta(collection).icon||'•'}</span><div class="record-copy"><strong>${escapeHTML(docTitle(data,id))}</strong><small>${escapeHTML(id)}${subtitle?'　·　'+escapeHTML(subtitle.slice(0,170)):''}</small></div><div class="record-actions">${!readOnly?`<button data-edit="${escapeHTML(id)}">${progress?'調整進度':'編輯'}</button>`:''}${!readOnly&&!progress?`<button class="danger" data-delete="${escapeHTML(id)}">刪除</button>`:''}</div></article>`;
   }).join('');
   host.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',()=>{const found=records.find(record=>record.id===button.dataset.edit);openEditor(found.id,found.data);}));
+  host.querySelectorAll('[data-subitinerary]').forEach(button=>button.addEventListener('click',()=>openSubitineraryManager(button.dataset.subitinerary)));
   host.querySelectorAll('[data-delete]').forEach(button=>button.addEventListener('click',()=>deleteRecord(button.dataset.delete)));
-  host.querySelectorAll('[data-subitems]').forEach(button=>button.addEventListener('click',()=>openSubItineraryManager(button.dataset.subitems)));
 }
 async function loadCollection(collection){
   activeCollection=collection;const meta=collectionMeta(collection);$('#collectionEyebrow').textContent=collection.toUpperCase();$('#collectionTitle').textContent=collection==='activityLogs'?'操作紀錄':meta.title;$('#collectionDescription').textContent=collection==='activityLogs'?'查看系統自動保存的重要資料異動紀錄。':meta.desc;
   $('#createButton').classList.toggle('hidden',['activityLogs','taskProgress'].includes(collection));
   let taskTabs=$('#taskAdminTabs');if(collection==='tasks'){if(!taskTabs){taskTabs=document.createElement('div');taskTabs.id='taskAdminTabs';taskTabs.className='task-admin-tabs';$('#recordList').before(taskTabs);}taskTabs.innerHTML=`<button data-task-admin-view="all" class="${taskAdminView==='all'?'active':''}">全部任務</button><button data-task-admin-view="project" class="${taskAdminView==='project'?'active':''}">依專案分類</button><button data-task-admin-view="personal" class="${taskAdminView==='personal'?'active':''}">依負責人分類</button>`;taskTabs.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{taskAdminView=b.dataset.taskAdminView;taskTabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderRecordRows(cachedRecords,'tasks');}));}else if(taskTabs)taskTabs.remove();
   $('#recordList').innerHTML='<div class="loading-state">載入資料中…</div>';
-  try{if(['tasks','schedule'].includes(collection))await loadFormDependencies();const snap=await sdk.getDocs(sdk.collection(db,collection));cachedRecords=snap.docs.map(doc=>({id:doc.id,data:doc.data()}));if(collection==='schedule')cachedRecords.sort((a,b)=>String(a.data.date||'').localeCompare(String(b.data.date||''))||timeSortValue(a.data.startTime)-timeSortValue(b.data.startTime));if(collection==='accommodation')cachedRecords.sort((a,b)=>String(a.data.roomName||'').localeCompare(String(b.data.roomName||'')));renderRecordRows(cachedRecords,collection);}
+  try{if(collection==='tasks')await loadFormDependencies();const snap=await sdk.getDocs(sdk.collection(db,collection));cachedRecords=snap.docs.map(doc=>({id:doc.id,data:doc.data()}));if(collection==='schedule')cachedRecords.sort((a,b)=>String(a.data.date||'').localeCompare(String(b.data.date||''))||timeSortValue(a.data.startTime)-timeSortValue(b.data.startTime));if(collection==='accommodation')cachedRecords.sort((a,b)=>String(a.data.roomName||'').localeCompare(String(b.data.roomName||'')));renderRecordRows(cachedRecords,collection);}
   catch(error){console.error(error);cachedRecords=[];$('#recordList').innerHTML=`<div class="empty-state"><strong>讀取資料失敗</strong>${escapeHTML(error.message||'請檢查 Firestore Rules 與管理者權限。')}</div>`;$('#recordCount').textContent='—';}
-}
-let subitemParentId=''; let subitemParentTitle=''; let subitemRows=[];
-async function openSubItineraryManager(parentId){
-  const parent=scheduleOptions.find(x=>x.id===parentId)||cachedRecords.find(x=>x.id===parentId)?.data;
-  subitemParentId=parentId;subitemParentTitle=parent?.title||'大行程';
-  await loadFormDependencies();
-  const snap=await sdk.getDocs(sdk.query(sdk.collection(db,'scheduleSubItems'),sdk.where('parentScheduleId','==',parentId)));
-  subitemRows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));
-  renderSubitemRows();$('#subItineraryAdminTitle').textContent=`${subitemParentTitle}｜小行程管理`;
-  $('#subItineraryAdminDialog').showModal();
-}
-function renderSubitemRows(){
-  const host=$('#subItineraryAdminRows');
-  host.innerHTML=subitemRows.map((x,i)=>`<article class="subitem-admin-row" draggable="true" data-subitem-index="${i}"><div class="subitem-admin-grip" title="拖拉排序">⠿<div class="subitem-order-buttons"><button type="button" data-move="up" aria-label="上移">↑</button><button type="button" data-move="down" aria-label="下移">↓</button></div></div><div class="subitem-admin-fields"><label>時間<input type="time" data-key="time" value="${escapeHTML(x.time||'')}" placeholder="09:00 AM"></label><label>活動名稱<input data-key="activityName" value="${escapeHTML(x.activityName||'')}" placeholder="Activity name"></label><label class="wide">詳細內容<textarea data-key="description" placeholder="Detailed description">${escapeHTML(x.description||'')}</textarea></label><label>地點<input data-key="location" value="${escapeHTML(x.location||'')}" placeholder="Location"></label><label>負責人<select data-key="responsibleMemberId"><option value="">請選擇負責人</option>${memberOptions.map(m=>`<option value="${escapeHTML(m.id)}" ${x.responsibleMemberId===m.id?'selected':''}>${escapeHTML(m.name)}</option>`).join('')}</select></label></div><button type="button" class="subitem-remove" aria-label="刪除小行程">刪除</button></article>`).join('');
-  host.querySelectorAll('.subitem-admin-row').forEach(row=>{
-    row.querySelectorAll('[data-key]').forEach(input=>input.addEventListener('input',()=>{subitemRows[Number(row.dataset.subitemIndex)][input.dataset.key]=input.value;}));
-    row.querySelector('.subitem-remove').addEventListener('click',()=>{subitemRows.splice(Number(row.dataset.subitemIndex),1);renderSubitemRows();});
-    row.querySelectorAll('[data-move]').forEach(button=>button.addEventListener('click',()=>{const i=Number(row.dataset.subitemIndex),j=button.dataset.move==='up'?i-1:i+1;if(j<0||j>=subitemRows.length)return;const [item]=subitemRows.splice(i,1);subitemRows.splice(j,0,item);renderSubitemRows();}));
-    row.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',row.dataset.subitemIndex);row.classList.add('dragging');});
-    row.addEventListener('dragend',()=>row.classList.remove('dragging'));
-    row.addEventListener('dragover',e=>e.preventDefault());
-    row.addEventListener('drop',e=>{e.preventDefault();const from=Number(e.dataTransfer.getData('text/plain')),to=Number(row.dataset.subitemIndex);if(from===to)return;const [moved]=subitemRows.splice(from,1);subitemRows.splice(to,0,moved);renderSubitemRows();});
-  });
-}
-async function saveSubItineraryManager(){
-  const rows=[...$('#subItineraryAdminRows').querySelectorAll('.subitem-admin-row')];
-  rows.forEach((row,i)=>{const item=subitemRows[i];row.querySelectorAll('[data-key]').forEach(input=>item[input.dataset.key]=input.value.trim());item.parentScheduleId=subitemParentId;item.sortOrder=i;item.responsibleName=memberOptions.find(m=>m.id===item.responsibleMemberId)?.name||'';});
-  const invalid=subitemRows.findIndex(x=>!x.time||!x.activityName||!x.responsibleMemberId);if(invalid>=0){showToast(`請完整填寫第 ${invalid+1} 筆小行程的時間、名稱與負責人。`);return;}
-  const batch=sdk.writeBatch(db);const old=await sdk.getDocs(sdk.query(sdk.collection(db,'scheduleSubItems'),sdk.where('parentScheduleId','==',subitemParentId)));
-  const retained=new Set(subitemRows.map(x=>x.id).filter(Boolean));old.docs.filter(d=>!retained.has(d.id)).forEach(d=>batch.delete(d.ref));
-  subitemRows.forEach(item=>{const ref=item.id?sdk.doc(db,'scheduleSubItems',item.id):sdk.doc(sdk.collection(db,'scheduleSubItems'));const data={parentScheduleId:item.parentScheduleId,time:item.time,activityName:item.activityName,description:item.description||'',location:item.location||'',responsibleMemberId:item.responsibleMemberId,responsibleName:item.responsibleName,sortOrder:item.sortOrder,isPublished:true,updatedAt:sdk.serverTimestamp()};if(item.id)batch.set(ref,data,{merge:true});else batch.set(ref,{...data,createdAt:sdk.serverTimestamp()});});
-  await batch.commit();$('#subItineraryAdminDialog').close();showToast('小行程已全部儲存');
 }
 function dateOptions(selected=''){
   const options=[];const start=new Date(`${missionDateRange.start}T00:00:00`);const end=new Date(`${missionDateRange.end}T00:00:00`);
@@ -196,13 +162,12 @@ function dateTimeParts(value){
 function fieldControl(field,value){
   const id=`field-${field.key}`;const required=field.required?'required':'';const hint=field.hint?`<small class="hint">${escapeHTML(field.hint)}</small>`:'';
   if(field.type==='checkbox')return `<div class="field checkbox-field"><input id="${id}" name="${field.key}" type="checkbox" ${value===true?'checked':''}><label for="${id}">${escapeHTML(field.label)}</label></div>`;
-  let control='';
-  if(field.type==='memberSingle'){const selected=value??'';control=`<select id="${id}" name="${field.key}" ${required}><option value="">請選擇負責人</option>${memberOptions.map(m=>`<option value="${escapeHTML(m.id)}" ${selected===m.id?'selected':''}>${escapeHTML(m.name)}</option>`).join('')}</select>`;}
-  else if(field.type==='members'){
+  if(field.type==='members'){
     const selected=new Set(Array.isArray(value)?value:[]);
     const choices=memberOptions.length?memberOptions.map(member=>`<label class="member-choice"><input type="checkbox" name="${field.key}" value="${escapeHTML(member.id)}" ${selected.has(member.id)?'checked':''}><span><strong>${escapeHTML(member.name)}</strong><small>${escapeHTML([member.country,member.organization].filter(Boolean).join(' · '))}</small></span></label>`).join(''):'<p class="hint">請先到「團隊成員」新增成員，這裡就會出現可勾選名單。</p>';
     return `<fieldset class="field full-width member-picker"><legend>${escapeHTML(field.label)}${field.required?' *':''}</legend><div class="member-choice-grid">${choices}</div>${hint}</fieldset>`;
   }
+  let control='';
   if(field.type==='time12'){control=timeSelects(field.key,timeParts(value));}
   else if(field.type==='datetime12'){const parts=dateTimeParts(value);control=`<input id="${id}" class="datetime-date" type="date" name="${field.key}__date" value="${escapeHTML(parts.date)}" aria-label="日期">${timeSelects(field.key,parts,false)}`;}
   else if(field.type==='scheduleItems'){const selected=value??'';control=`<select id="${id}" name="${field.key}"><option value="">未指定專案（一般任務）</option>${scheduleOptions.map(item=>`<option value="${escapeHTML(item.id)}" ${selected===item.id?'selected':''}>${escapeHTML(item.date||'未定日期')} · ${escapeHTML(item.title||'未命名行程')}</option>`).join('')}</select>`;}
@@ -269,15 +234,20 @@ async function saveRecord(event){
   }catch(error){console.error(error);$('#dialogError').textContent=error.message||'儲存失敗，請稍後再試。';}
   finally{save.disabled=false;save.textContent='儲存資料';}
 }
-async function deleteRecord(id){if(!confirm(`確定刪除「${id}」？此操作無法復原。`))return;try{if(activeCollection==='schedule'){const children=await sdk.getDocs(sdk.query(sdk.collection(db,'scheduleSubItems'),sdk.where('parentScheduleId','==',id)));const batch=sdk.writeBatch(db);children.docs.forEach(d=>batch.delete(d.ref));batch.delete(sdk.doc(db,'schedule',id));await batch.commit();}else await sdk.deleteDoc(sdk.doc(db,activeCollection,id));showToast('資料已刪除');await loadCollection(activeCollection);await loadDashboard();}catch(error){console.error(error);showToast(`刪除失敗：${error.message}`);}}
+async function deleteRecord(id){if(!confirm(`確定刪除「${id}」？此操作無法復原。`))return;try{if(activeCollection==='schedule'){const children=await sdk.getDocs(sdk.query(sdk.collection(db,'scheduleSubitems'),sdk.where('parentId','==',id)));const batch=sdk.writeBatch(db);children.docs.forEach(child=>batch.delete(child.ref));batch.delete(sdk.doc(db,'schedule',id));await batch.commit();}else await sdk.deleteDoc(sdk.doc(db,activeCollection,id));showToast('資料已刪除');await loadCollection(activeCollection);await loadDashboard();}catch(error){console.error(error);showToast(`刪除失敗：${error.message}`);}}
+
+let subParentId='', subParentTitle='', subRows=[], subOriginalIds=[];
+function subRowMarkup(item,index){return `<article class="subitinerary-row" draggable="true" data-sub-row="${index}"><div class="sub-row-grip" title="拖曳排序">⠿</div><div class="sub-row-fields"><label>時間<input data-sub-field="time" value="${escapeHTML(item.time||'')}" placeholder="09:00 AM"></label><label>活動名稱<input data-sub-field="activityName" value="${escapeHTML(item.activityName||'')}" required></label><label class="wide">詳細描述<textarea data-sub-field="description">${escapeHTML(item.description||'')}</textarea></label><label>地點<input data-sub-field="location" value="${escapeHTML(item.location||'')}"></label><label>負責人<select data-sub-field="responsiblePersonId"><option value="">請選擇負責人</option>${memberOptions.map(m=>`<option value="${escapeHTML(m.id)}" ${item.responsiblePersonId===m.id?'selected':''}>${escapeHTML(m.name)}</option>`).join('')}</select></label></div><div class="sub-row-actions"><button type="button" data-up="${index}" ${index===0?'disabled':''}>↑</button><button type="button" data-down="${index}" ${index===subRows.length-1?'disabled':''}>↓</button><button type="button" class="danger" data-remove="${index}">刪除</button></div></article>`;}
+function renderSubRows(){const host=$('#subitineraryRows');host.innerHTML=subRows.map(subRowMarkup).join('')||'<p class="empty-state">尚未新增子行程，請按「新增子行程」。</p>';host.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{captureSubRows();subRows.splice(Number(b.dataset.remove),1);renderSubRows();});host.querySelectorAll('[data-up],[data-down]').forEach(b=>b.onclick=()=>{captureSubRows();const i=Number(b.dataset.up??b.dataset.down),j=b.hasAttribute('data-up')?i-1:i+1;[subRows[i],subRows[j]]=[subRows[j],subRows[i]];renderSubRows();});host.querySelectorAll('[data-sub-row]').forEach(row=>{row.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',row.dataset.subRow);e.dataTransfer.effectAllowed='move';});row.addEventListener('dragover',e=>{e.preventDefault();row.classList.add('drag-over');});row.addEventListener('dragleave',()=>row.classList.remove('drag-over'));row.addEventListener('drop',e=>{e.preventDefault();captureSubRows();const from=Number(e.dataTransfer.getData('text/plain')),to=Number(row.dataset.subRow);const [moved]=subRows.splice(from,1);subRows.splice(to,0,moved);renderSubRows();});});}
+function captureSubRows(){document.querySelectorAll('.subitinerary-row').forEach((row,i)=>{const get=k=>row.querySelector(`[data-sub-field="${k}"]`)?.value?.trim()||'';subRows[i]={...subRows[i],time:get('time'),activityName:get('activityName'),description:get('description'),location:get('location'),responsiblePersonId:get('responsiblePersonId'),responsiblePerson:memberOptions.find(m=>m.id===get('responsiblePersonId'))?.name||''};});}
+async function openSubitineraryManager(parentId){try{await loadFormDependencies();subParentId=parentId;const parent=cachedRecords.find(x=>x.id===parentId);subParentTitle=parent?.data?.title||parentId;$('#subitineraryTitle').textContent=`${subParentTitle}｜子行程管理`;const snap=await sdk.getDocs(sdk.query(sdk.collection(db,'scheduleSubitems'),sdk.where('parentId','==',parentId)));subRows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));subOriginalIds=subRows.map(x=>x.id);$('#subitineraryError').textContent='';renderSubRows();$('#subitineraryDialog').showModal();}catch(e){showToast(`讀取子行程失敗：${e.message}`);}}
+$('#addSubitinerary').addEventListener('click',()=>{captureSubRows();subRows.push({id:'',parentId:subParentId,time:'',activityName:'',description:'',location:'',responsiblePersonId:'',responsiblePerson:'',sortOrder:subRows.length});renderSubRows();});
+$('#closeSubitinerary').addEventListener('click',()=>$('#subitineraryDialog').close());
+$('#saveSubitinerary').addEventListener('click',async()=>{captureSubRows();$('#subitineraryError').textContent='';if(subRows.some(x=>!x.activityName)){ $('#subitineraryError').textContent='請填寫每筆子行程的活動名稱。';return;}const btn=$('#saveSubitinerary');btn.disabled=true;try{const batch=sdk.writeBatch(db);const keep=[];subRows.forEach((item,index)=>{const ref=item.id?sdk.doc(db,'scheduleSubitems',item.id):sdk.doc(sdk.collection(db,'scheduleSubitems'));keep.push(ref.id);const data={parentId:subParentId,time:item.time,activityName:item.activityName,description:item.description,location:item.location,responsiblePersonId:item.responsiblePersonId,responsiblePerson:item.responsiblePerson,sortOrder:index,updatedAt:sdk.serverTimestamp()};if(item.id)batch.set(ref,data,{merge:true});else batch.set(ref,{...data,createdAt:sdk.serverTimestamp()});});for(const id of subOriginalIds)if(!keep.includes(id))batch.delete(sdk.doc(db,'scheduleSubitems',id));await batch.commit();subOriginalIds=keep;$('#subitineraryDialog').close();showToast('子行程已全部儲存');}catch(e){console.error(e);$('#subitineraryError').textContent=`儲存失敗：${e.message}`;}finally{btn.disabled=false;}});
 
 $('#loginForm').addEventListener('submit',async event=>{event.preventDefault();setLoginError('');$('#loginButton').disabled=true;try{await sdk.signInWithEmailAndPassword(auth,$('#emailInput').value.trim(),$('#passwordInput').value);}catch(error){console.error(error);setLoginError('登入失敗，請確認 Email、密碼及帳號狀態。');}finally{$('#loginButton').disabled=false;}});
 $('#logoutButton').addEventListener('click',()=>sdk.signOut(auth));$('#createButton').addEventListener('click',()=>openEditor());$('#recordForm').addEventListener('submit',saveRecord);
 $('#closeDialog').addEventListener('click',()=>$('#recordDialog').close());$('#cancelButton').addEventListener('click',()=>$('#recordDialog').close());
 $('#recordSearch').addEventListener('input',event=>{const query=event.target.value.toLowerCase();const filtered=cachedRecords.filter(({id,data})=>`${id} ${JSON.stringify(data)}`.toLowerCase().includes(query));renderRecordRows(filtered,activeCollection);});
 $('#menuButton').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
-$('#addSubitemButton').addEventListener('click',()=>{subitemRows.push({});renderSubitemRows();});
-$('#saveSubitemsButton').addEventListener('click',saveSubItineraryManager);
-$('#closeSubitemsButton').addEventListener('click',()=>$('#subItineraryAdminDialog').close());
-$('#cancelSubitemsButton').addEventListener('click',()=>$('#subItineraryAdminDialog').close());
 initialise();
