@@ -25,7 +25,7 @@ jobs:
       - name: 安裝 Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: 部署 Firestore Rules
         run: npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project apdc-mission-3 --non-interactive
