@@ -16,6 +16,20 @@ jobs:
       - name: 取得 GitHub 最新版本
         uses: actions/checkout@v4
 
+      - name: 驗證 Google Cloud 部署身分
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          project_id: apdc-mission-3
+
+      - name: 安裝 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 部署 Firestore Rules
+        run: npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project apdc-mission-3 --non-interactive
+
       - name: 自動部署 Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:

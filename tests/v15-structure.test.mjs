@@ -2,7 +2,7 @@ import { describe,it,expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 const read=f=>readFileSync(new URL(`../${f}`,import.meta.url),'utf8');
 describe('Mission 3 V15.3 requested implementation',()=>{
- it('renders countdown and Day 1–4 date-aware states',()=>{const s=read('js/app.js');expect(s).toContain('MISSION 3 STARTS IN');expect(s).toContain('TODAY IS MISSION 3 DAY');expect(s).toContain('new Date(2027,2,15)');});
+ it('renders the live Mission 3 countdown and final-day stop state',()=>{const s=read('js/app.js');expect(s).toContain('2027-03-12T00:00:00+07:00');expect(s).toContain('2027-03-16T00:00:00+07:00');expect(s).toContain('MISSION 3 BEGINS IN');expect(s).toContain('MISSION 3 IS NOW IN PROGRESS');expect(s).toContain('MISSION 3 HAS CONCLUDED');expect(s).toContain('setInterval(updateCountdown, 1000)');});
  it('moves the member selector into Daily Programme',()=>{const h=read('index.html');expect(h).toContain('id="programmePersonSelect"');expect(h).not.toContain('id="taskHighlightPerson"');});
  it('opens a parent-only detail modal for child itinerary records',()=>{const h=read('index.html'),p=read('js/services/public-data.js');expect(h).toContain('programmeDetailDialog');expect(p).toContain('openProgrammeDetail');expect(p).toContain("watch('scheduleSubitems'");});
  it('supports bulk child CRUD and persistent ordering in admin',()=>{const a=read('admin/js/admin-app.js');for(const s of ['sdk.writeBatch(db)','activityName','responsiblePersonId','sortOrder','batch.delete','addSubitinerary'])expect(a).toContain(s);});

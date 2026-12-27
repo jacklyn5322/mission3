@@ -322,12 +322,22 @@ function setupPageNavigation() {
 
 function updateCountdown() {
   const label = $("#missionCountdown"); if (!label) return;
-  const now = new Date(); const today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const start = new Date(2027,2,12), end = new Date(2027,2,15);
-  const days = Math.round((start-today)/86400000);
-  if(today<start) label.textContent = `MISSION 3 STARTS IN ${days} ${days===1?'DAY':'DAYS'}`;
-  else if(today<=end) label.textContent = `TODAY IS MISSION 3 DAY ${Math.round((today-start)/86400000)+1}`;
-  else label.remove();
+  // Mission time zone: Asia/Vientiane (UTC+7). Countdown targets 00:00 on 12 March 2027.
+  const start = new Date('2027-03-12T00:00:00+07:00');
+  const end = new Date('2027-03-16T00:00:00+07:00');
+  const now = new Date();
+  const remaining = start.getTime() - now.getTime();
+  if (remaining > 0) {
+    const days = Math.floor(remaining / 86400000);
+    const hours = Math.floor((remaining % 86400000) / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+    label.innerHTML = `<span class="countdown-caption">MISSION 3 BEGINS IN</span><span class="countdown-units"><strong>${days}<small>DAYS</small></strong><strong>${String(hours).padStart(2,'0')}<small>HRS</small></strong><strong>${String(minutes).padStart(2,'0')}<small>MIN</small></strong><strong>${String(seconds).padStart(2,'0')}<small>SEC</small></strong></span>`;
+  } else if (now < end) {
+    label.textContent = 'MISSION 3 IS NOW IN PROGRESS';
+  } else {
+    label.textContent = 'MISSION 3 HAS CONCLUDED';
+  }
 }
 
 async function connectFirebase() {
@@ -427,7 +437,7 @@ function initialise() {
   setupPageNavigation();
   renderTasks();
   updateCountdown();
-  window.setInterval(updateCountdown, 60 * 1000);
+  window.setInterval(updateCountdown, 1000);
   connectFirebase();
 }
 
