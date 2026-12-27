@@ -16,6 +16,11 @@ const VALID_STATUSES = ["todo", "in_progress", "done"];
 
 let tasks = [...initialTasks];
 let selectedFilter = "all";
+let selectedTaskView = "all";
+let selectedProjectId = "";
+let selectedPersonId = "";
+let liveScheduleItems = [];
+let liveMembers = [];
 let taskStates = Object.fromEntries(tasks.map(task => [task.id, "todo"]));
 let completedChecklistItems = [];
 let firebaseDb = null;
@@ -95,31 +100,39 @@ function renderTaskStats() {
 
 function renderTasks() {
   const root = $("#taskList");
-  const filteredTasks = tasks.filter(task => {
+  let viewTasks = tasks;
+  if(selectedTaskView==="project" && selectedProjectId) viewTasks=viewTasks.filter(task=>task.scheduleId===selectedProjectId);
+  if(selectedTaskView==="person" && selectedPersonId) viewTasks=viewTasks.filter(task=>(task.ownerMemberIds||[]).includes(selectedPersonId));
+  const filteredTasks = viewTasks.filter(task => {
     const status = taskStates[task.id] || "todo";
     return selectedFilter === "all" || status === selectedFilter;
   });
 
-  root.innerHTML = filteredTasks.length ? filteredTasks.map(task => {
+  const renderCard = task => {
     const status = taskStates[task.id] || "todo";
     const index = tasks.indexOf(task) + 1;
-    return `
-      <article class="task-card ${status === "done" ? "done" : ""}" data-task-card="${escapeHtml(task.id)}">
-        <div class="task-card-head">
-          <span class="task-index">${String(index).padStart(2, "0")}</span>
-          <span class="task-category">${escapeHtml(task.group)}</span>
-          <span class="task-status ${status}">${getStatusLabel(status)}</span>
-        </div>
-        <div class="task-copy">
-          <h3>${escapeHtml(task.title)}</h3>
-          <p>${escapeHtml(task.description)}</p>
-        </div>
-        <div class="task-footer">
-          <div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(task.owner)}</strong></div>
-          <button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button>
-        </div>
-      </article>`;
-  }).join("") : `<div class="empty-filter">There are no tasks in this progress category yet.</div>`;
+    const linkedProject = liveScheduleItems.find(item=>item.id===task.scheduleId);
+    const projectTitle = task.projectTitle || linkedProject?.title || "";
+    const projectDate = task.projectDate || linkedProject?.date || "";
+    return `<article class="task-card ${status === "done" ? "done" : ""}" data-task-card="${escapeHtml(task.id)}">
+      <div class="task-card-head"><span class="task-index">${String(index).padStart(2, "0")}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div>
+      <div class="task-copy"><h3>${escapeHtml(task.title)}</h3><p>${escapeHtml(task.description)}</p></div>
+      ${projectTitle?`<div class="task-project-label">${escapeHtml(projectDate)} · ${escapeHtml(projectTitle)}</div>`:""}
+      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml((task.ownerNames||[]).join(", ") || task.owner || "To be assigned")}</strong></div>
+      <button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button></div>
+    </article>`;
+  };
+  let taskMarkup='';
+  if(selectedTaskView==='project' && !selectedProjectId){
+    const groups=new Map();
+    for(const task of filteredTasks){const linked=liveScheduleItems.find(item=>item.id===task.scheduleId);const label=task.projectTitle||linked?.title||'General tasks';if(!groups.has(label))groups.set(label,[]);groups.get(label).push(task);}
+    taskMarkup=[...groups.entries()].map(([label,items])=>`<section class="task-category-group"><h3>${escapeHtml(label)}</h3><div class="task-grid-inner">${items.map(renderCard).join('')}</div></section>`).join('');
+  }else if(selectedTaskView==='person' && !selectedPersonId){
+    const groups=new Map();
+    for(const task of filteredTasks){const names=task.ownerNames?.length?task.ownerNames:['Unassigned'];for(const name of names){if(!groups.has(name))groups.set(name,[]);groups.get(name).push(task);}}
+    taskMarkup=[...groups.entries()].map(([label,items])=>`<section class="task-category-group"><h3>${escapeHtml(label)}</h3><div class="task-grid-inner">${items.map(renderCard).join('')}</div></section>`).join('');
+  }else taskMarkup=filteredTasks.map(renderCard).join('');
+  root.innerHTML=taskMarkup||`<div class="empty-filter">There are no tasks in this progress category yet.</div>`;
 
   $$('[data-cycle-task]', root).forEach(button => {
     button.addEventListener("click", () => changeTaskStatus(button.dataset.cycleTask));
@@ -184,6 +197,23 @@ function renderSchedule(dayId = "1") {
         <td>${escapeHtml(item.venue)}<br><strong>${escapeHtml(item.lead)}</strong></td>
       </tr>`).join("");
 
+  const mobileScheduleCards = isBeforeMission
+    ? preMissionPlaceholders.map(item => `
+      <article class="schedule-mobile-card">
+        <div class="schedule-mobile-time">${escapeHtml(item.date)}</div>
+        <h5>${escapeHtml(item.checkpoint)}</h5>
+        <p>${escapeHtml(item.details)}</p>
+        <div class="schedule-mobile-meta"><span>RESPONSIBLE LEAD</span><strong>${escapeHtml(item.lead)}</strong></div>
+      </article>`).join("")
+    : schedulePlaceholders.map(item => `
+      <article class="schedule-mobile-card">
+        <div class="schedule-mobile-time">${escapeHtml(item.time)}</div>
+        <h5>${escapeHtml(item.item)}</h5>
+        <p>${escapeHtml(item.details)}</p>
+        <div class="schedule-mobile-meta"><span>VENUE</span><strong>${escapeHtml(item.venue)}</strong></div>
+        <div class="schedule-mobile-meta"><span>LEAD</span><strong>${escapeHtml(item.lead)}</strong></div>
+      </article>`).join("");
+
   $("#scheduleContent").innerHTML = `
     <div class="programme-day-heading">
       <div>
@@ -203,6 +233,7 @@ function renderSchedule(dayId = "1") {
         <tbody>${rows}</tbody>
       </table>
     </div>
+    <div class="schedule-mobile-list">${mobileScheduleCards}</div>
     <p class="flow-note"><span>i</span><span>This is a planning template. Session names, times, venues and assigned leads will be filled in when the mission programme is approved.</span></p>`;
 }
 
@@ -284,6 +315,23 @@ async function updateChecklist(itemId, isChecked) {
   }
 }
 
+function refreshTaskViewOptions(){
+  const project=$('#taskProjectFilter'),person=$('#taskPersonFilter');
+  if(project){const keep=selectedProjectId;project.innerHTML='<option value="">All projects</option>'+liveScheduleItems.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.date||'')} · ${escapeHtml(item.title||'Untitled project')}</option>`).join('');project.value=keep;}
+  if(person){const keep=selectedPersonId;person.innerHTML='<option value="">All team members</option>'+liveMembers.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.fullName||item.id)}</option>`).join('');person.value=keep;}
+}
+function setupTaskViews(){
+  $$('[data-task-view]').forEach(button=>button.addEventListener('click',()=>{
+    selectedTaskView=button.dataset.taskView;
+    $$('[data-task-view]').forEach(tab=>tab.classList.toggle('active',tab===button));
+    $('#taskProjectSelector').hidden=selectedTaskView!=='project';
+    $('#taskPersonSelector').hidden=selectedTaskView!=='person';
+    renderTasks();
+  }));
+  $('#taskProjectFilter')?.addEventListener('change',event=>{selectedProjectId=event.target.value;renderTasks();});
+  $('#taskPersonFilter')?.addEventListener('change',event=>{selectedPersonId=event.target.value;renderTasks();});
+  refreshTaskViewOptions();
+}
 function setupFilters() {
   $$(".filter-tab").forEach(button => {
     button.addEventListener("click", () => {
@@ -381,6 +429,15 @@ async function connectFirebase() {
     firebaseModules = firestoreModule;
     firebaseConnected = true;
     subscribePublicData(firebaseDb, firestoreModule);
+    firestoreModule.onSnapshot(firestoreModule.query(firestoreModule.collection(firebaseDb,"schedule"),firestoreModule.where("isPublished","==",true)),snapshot=>{
+      liveScheduleItems=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+      refreshTaskViewOptions();
+      renderTasks();
+    },error=>console.warn("Schedule task links unavailable",error));
+    firestoreModule.onSnapshot(firestoreModule.query(firestoreModule.collection(firebaseDb,"members"),firestoreModule.where("isPublished","==",true)),snapshot=>{
+      liveMembers=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+      refreshTaskViewOptions();
+    },error=>console.warn("Member task links unavailable",error));
     firestoreModule.onSnapshot(
       firestoreModule.query(firestoreModule.collection(firebaseDb, "tasks"), firestoreModule.where("isActive", "==", true)),
       snapshot => {
@@ -443,6 +500,7 @@ function initialise() {
 
   setupScheduleTabs();
   setupFilters();
+  setupTaskViews();
   setupMobileNavigation();
   setupChecklistReset();
   renderTasks();

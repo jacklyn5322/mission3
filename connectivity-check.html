@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14243d"><title>Mission 3 · Network Check</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18243a;background:#f3f5f8}*{box-sizing:border-box}body{margin:0;padding:24px 14px 48px}.wrap{max-width:760px;margin:auto}.card{background:#fff;border:1px solid #e1e6ed;border-radius:16px;padding:22px;margin:14px 0;box-shadow:0 8px 28px #18243a0a}h1{font-size:clamp(25px,5vw,36px);margin:0 0 8px}p{line-height:1.65;color:#59677b}.note{font-size:14px}.result{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid #edf0f4}.result:last-child{border:0}.name{font-weight:700;overflow-wrap:anywhere}.detail{font-size:13px;color:#68778d;margin-top:4px;overflow-wrap:anywhere}.state{font-size:12px;font-weight:800;white-space:nowrap;padding:6px 9px;border-radius:999px;background:#edf0f4}.ok{color:#176b4c;background:#e5f5ed}.bad{color:#a32929;background:#fff0ef}.wait{color:#74520c;background:#fff6df}button{min-height:46px;padding:10px 16px;border:0;border-radius:9px;background:#1f4789;color:white;font-size:15px;font-weight:700}button:disabled{opacity:.6}.actions{display:flex;gap:10px;flex-wrap:wrap}.secondary{background:#e9eef5;color:#1f3554}code{overflow-wrap:anywhere}.foot{font-size:12px;color:#78869a}
+</style></head>
+<body><main class="wrap">
+<section class="card"><p class="note">APDC 2026–2027 · TEAM LAOS</p><h1>Mission 3 connection test</h1><p>This test checks whether this device can reach the website host and the Google/Firebase services required for shared mission information. It does not change or upload any data.</p><p class="note"><strong>How to use:</strong> Ask a team member to open this page from their normal mobile network without VPN, then tap “Run test” and send you the results.</p><div class="actions"><button id="run">Run test</button><button id="copy" class="secondary" disabled>Copy report</button></div></section>
+<section class="card"><h2>Connection results</h2><div id="results" aria-live="polite"><p>Tap “Run test” to begin.</p></div></section>
+<section class="card"><h2>Test details</h2><div id="details" class="note">No test has been run yet.</div></section>
+<p class="foot">A successful response means the endpoint could be reached from this network. A failure can be caused by DNS, ISP filtering, TLS, browser restrictions or temporary network problems.</p>
+</main>
+<script type="module">
+import { firebaseConfig, isFirebaseConfigured } from './js/firebase-config.js';
+const $ = selector => document.querySelector(selector);
+let report = '';
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
+const timeout = (promise, ms, label) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms))
+]);
+function classifyError(error) {
+  const code = error?.code || error?.name || 'unknown';
+  const message = error?.message || String(error);
+  if (/auth\/operation-not-allowed/.test(code)) return `Firebase 已連線，但匿名登入未啟用（${code}）`;
+  if (/auth\/unauthorized-domain/.test(code)) return `Firebase 已連線，但此網站網域未加入 Authorized domains（${code}）`;
+  if (/permission-denied/.test(code)) return `Firestore 已連線，但讀取權限遭拒；請檢查 Firestore Rules（${code}）`;
+  if (/unavailable|deadline-exceeded|network-request-failed|timeout/i.test(`${code} ${message}`)) return `網路或服務連線失敗（${code}）：${message}`;
+  return `${code}: ${message}`;
+}
+function addRow(name) {
+  const row = document.createElement('div');
+  row.className = 'result';
+  row.innerHTML = '<div><div class="name"></div><div class="detail">Checking…</div></div><span class="state wait">TESTING</span>';
+  row.querySelector('.name').textContent = name;
+  $('#results').append(row);
+  return {
+    pass(detail) { row.querySelector('.detail').textContent = detail; const badge=row.querySelector('.state'); badge.textContent='PASS'; badge.className='state ok'; },
+    fail(detail) { row.querySelector('.detail').textContent = detail; const badge=row.querySelector('.state'); badge.textContent='CHECK'; badge.className='state bad'; }
+  };
+}
+async function runCheck(name, action) {
+  const row = addRow(name);
+  const started = performance.now();
+  try {
+    const detail = await timeout(action(), 15000, name);
+    row.pass(`${detail} · ${Math.round(performance.now()-started)} ms`);
+    return { name, ok: true, detail };
+  } catch (error) {
+    const detail = classifyError(error);
+    row.fail(detail);
+    return { name, ok: false, detail };
+  }
+}
+$('#run').addEventListener('click', async () => {
+  const button = $('#run');
+  button.disabled = true; $('#copy').disabled = true; $('#results').replaceChildren();
+  $('#details').textContent = 'Running real Firebase SDK checks…';
+  const results = [];
+  results.push(await runCheck('Current website host', async () => {
+    const response = await fetch(`${location.origin}/`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Website returned HTTP ${response.status}`);
+    return `Website HTTP ${response.status}`;
+  }));
+  results.push(await runCheck('Firebase SDK delivery (Google CDN)', async () => {
+    const response = await fetch(`${SDK}firebase-app.js`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Google CDN returned HTTP ${response.status}`);
+    return `Google CDN HTTP ${response.status}`;
+  }));
+
+  let app, auth, db, authModule, firestoreModule;
+  results.push(await runCheck('Firebase SDK initialization', async () => {
+    if (!isFirebaseConfigured()) throw new Error('Firebase Web App config is incomplete');
+    const [appMod, authMod, fsMod] = await Promise.all([
+      import(`${SDK}firebase-app.js`),
+      import(`${SDK}firebase-auth.js`),
+      import(`${SDK}firebase-firestore.js`)
+    ]);
+    authModule = authMod; firestoreModule = fsMod;
+    const appName = 'mission3-connectivity-diagnostic';
+    app = appMod.getApps().find(item => item.name === appName) || appMod.initializeApp(firebaseConfig, appName);
+    auth = authMod.getAuth(app);
+    db = fsMod.getFirestore(app);
+    return `SDK initialized · project ${firebaseConfig.projectId}`;
+  }));
+
+  let signedIn = false;
+  if (app && authModule) {
+    results.push(await runCheck('Firebase Authentication (Anonymous sign-in)', async () => {
+      const credential = auth.currentUser
+        ? { user: auth.currentUser }
+        : await authModule.signInAnonymously(auth);
+      signedIn = Boolean(credential.user?.uid);
+      if (!signedIn) throw new Error('Anonymous sign-in returned no user');
+      return `Anonymous sign-in successful · UID ${credential.user.uid.slice(0, 8)}…`;
+    }));
+  } else {
+    const row = addRow('Firebase Authentication (Anonymous sign-in)');
+    row.fail('Skipped because Firebase SDK initialization failed');
+    results.push({ name: 'Firebase Authentication (Anonymous sign-in)', ok: false, detail: 'Skipped: SDK initialization failed' });
+  }
+
+  if (signedIn && db && firestoreModule) {
+    results.push(await runCheck('Cloud Firestore (authenticated read)', async () => {
+      const snapshot = await firestoreModule.getDocs(firestoreModule.collection(db, 'mission'));
+      return `Firestore read successful · ${snapshot.size} mission document(s)`;
+    }));
+  } else {
+    const row = addRow('Cloud Firestore (authenticated read)');
+    row.fail('Skipped because Anonymous Authentication did not succeed');
+    results.push({ name: 'Cloud Firestore (authenticated read)', ok: false, detail: 'Skipped: no authenticated session' });
+  }
+
+  const info = {
+    time: new Date().toISOString(), url: location.href,
+    screen: `${screen.width}x${screen.height}`,
+    userAgent: navigator.userAgent, online: navigator.onLine,
+    projectId: firebaseConfig.projectId, authDomain: firebaseConfig.authDomain
+  };
+  report = [
+    'Mission 3 connectivity report', `Time: ${info.time}`, `Test URL: ${info.url}`,
+    `Project: ${info.projectId}`, `Auth domain: ${info.authDomain}`,
+    `Screen: ${info.screen}`, `Online flag: ${info.online}`, `Browser: ${info.userAgent}`,'',
+    ...results.map(item => `${item.ok ? 'PASS' : 'CHECK'} | ${item.name} | ${item.detail}`)
+  ].join('\n');
+  $('#details').textContent = `Tested from ${info.url}\n${info.time}\n${results.filter(item => item.ok).length}/${results.length} checks passed.\n\nA Firestore permission error means the service was reached but access was denied; a network error suggests connectivity. No Mission data was written.`;
+  $('#copy').disabled = false; button.disabled = false;
+});
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(report); $('#copy').textContent = 'Copied'; }
+  catch { $('#details').textContent = report; }
+});
+</script></body></html>

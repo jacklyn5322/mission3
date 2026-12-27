@@ -7,10 +7,7 @@
   <meta name="description" content="APDC Team Laos Mission 03 planning and coordination website.">
   <title>APDC Mission 03 | Team Laos</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/styles.css?v=14">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -120,9 +117,18 @@
           </div>
           <div class="task-progress-overview"><div class="progress-topline"><span>OVERALL COMPLETION</span><strong id="taskSummaryText">0% complete</strong></div><div class="progress-track"><span id="taskSummaryBar"></span></div></div>
         </div>
+        <div class="task-view-tabs" role="tablist" aria-label="Task views">
+          <button type="button" class="task-view-tab active" data-task-view="all">All Tasks</button>
+          <button type="button" class="task-view-tab" data-task-view="project">By Project</button>
+          <button type="button" class="task-view-tab" data-task-view="person">By Person</button>
+        </div>
+        <div class="task-view-selectors">
+          <label id="taskProjectSelector" hidden>Choose project<select id="taskProjectFilter"><option value="">All projects</option></select></label>
+          <label id="taskPersonSelector" hidden>Choose team member<select id="taskPersonFilter"><option value="">All team members</option></select></label>
+        </div>
         <div class="task-toolbar">
-          <div class="filter-tabs" role="group" aria-label="Filter tasks">
-            <button type="button" class="filter-tab active" data-filter="all">All tasks <span id="filterAllCount">8</span></button>
+          <div class="filter-tabs" role="group" aria-label="Filter task progress">
+            <button type="button" class="filter-tab active" data-filter="all">All progress <span id="filterAllCount">8</span></button>
             <button type="button" class="filter-tab" data-filter="todo">Not started</button>
             <button type="button" class="filter-tab" data-filter="in_progress">In progress</button>
             <button type="button" class="filter-tab" data-filter="done">Completed</button>
@@ -140,7 +146,7 @@
         </div>
         <div class="surface-panel">
           <div class="panel-heading"><div><span class="panel-eyebrow">DELEGATION TRAVEL ROSTER</span><h3>Flight information</h3></div><span class="pending-badge">AWAITING CONFIRMATION</span></div>
-          <div class="responsive-table"><table class="data-table"><thead><tr><th>FLIGHT CODE</th><th>ARRIVAL TIME</th><th>DEPARTURE TIME</th></tr></thead><tbody><tr><td colspan="3" class="empty-cell">Flight information will appear here after itineraries have been checked.</td></tr></tbody></table></div>
+          <div class="responsive-table"><table class="data-table"><thead><tr><th>TEAM MEMBER(S)</th><th>ARRIVAL TIME</th><th>DEPARTURE TIME</th></tr></thead><tbody><tr><td colspan="3" class="empty-cell">Flight information will appear here after itineraries have been checked.</td></tr></tbody></table></div>
           <div class="panel-foot"><span>Update this roster when bookings are final.</span><span>MISSION ORGANISER · MASTER RECORD</span></div>
         </div>
       </section>
@@ -152,7 +158,7 @@
         </div>
         <article class="hotel-feature surface-panel">
           <div class="hotel-photo-wrap">
-            <img class="hotel-photo" src="https://assets.avanihotels.com/image/upload/q_auto%2Cf_auto%2Cc_limit%2Cw_1920/media/minor/avani/images/lanexng-vientiane-hotel/00_homepage/avanilanexangvientianeexteriorday_1920x600.jpg" alt="Exterior of Avani+ Lanexang Vientiane Hotel">
+            <img class="hotel-photo" src="https://assets.avanihotels.com/image/upload/q_auto%2Cf_auto%2Cc_limit%2Cw_1920/media/minor/avani/images/lanexng-vientiane-hotel/04_gallery/avanilanexangvientiane01exterior1920x1037.jpg" alt="Exterior of Avani+ Lanexang Vientiane Hotel">
             <span class="hotel-photo-label">OFFICIAL HOTEL · VIENTIANE, LAOS</span>
           </div>
           <div class="hotel-details">
@@ -175,6 +181,15 @@
           </div>
           <div class="hotel-footer"><span>MISSION 03 · TEAM LAOS ACCOMMODATION</span><span>Room assignments and guest details can be added when confirmed.</span></div>
         </article>
+        <div class="room-assignment-section">
+          <div class="room-assignment-heading">
+            <div><span class="panel-eyebrow">MISSION 03 · ROOMING LIST</span><h3>Room assignments</h3></div>
+            <p>Check your assigned room and fellow roommates below.</p>
+          </div>
+          <div id="roomAssignments" aria-live="polite">
+            <p class="muted room-assignment-empty">Room assignments will be published when confirmed.</p>
+          </div>
+        </div>
       </section>
 
       <section class="content-section" id="logistics">

@@ -1,30 +1,84 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f5f3ee"><title>Mission 3 管理後台</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Mission 3｜管理後台</title>
+  <link rel="stylesheet" href="/admin/styles.css?v=14">
 </head>
 <body>
-  <header class="topbar"><a href="../" class="brand">APDC <span>MISSION 03</span></a><div id="sessionLabel">尚未登入</div><button id="logoutButton" class="button secondary hidden">登出</button></header>
-  <main class="shell">
-    <section id="loginPanel" class="login-card">
-      <p class="eyebrow">MISSION 03 · ADMINISTRATION</p><h1>管理者登入</h1><p class="muted">只有獲授權的管理者可以進入此管理介面。</p>
-      <form id="loginForm"><label>Email<input id="emailInput" type="email" autocomplete="username" required></label><label>密碼<input id="passwordInput" type="password" autocomplete="current-password" required></label><button class="button primary" type="submit">登入管理後台</button><p id="loginError" class="error" role="alert"></p></form>
+  <div id="loginView" class="login-view">
+    <div class="login-brand"><span class="brand-mark">M3</span><div><strong>MISSION 03</strong><small>APDC · TEAM LAOS</small></div></div>
+    <section class="login-card">
+      <p class="eyebrow">MISSION CONTROL</p>
+      <h1>管理者登入</h1>
+      <p class="muted">請使用已授權的管理者帳號登入。</p>
+      <form id="loginForm">
+        <label>Email<input id="emailInput" type="email" autocomplete="username" required></label>
+        <label>密碼<input id="passwordInput" type="password" autocomplete="current-password" required></label>
+        <button class="button primary full" type="submit" id="loginButton">登入管理後台</button>
+        <p id="loginError" class="error" role="alert"></p>
+      </form>
     </section>
-    <section id="adminPanel" class="hidden">
-      <div class="welcome"><div><p class="eyebrow">MISSION CONTROL</p><h1>Mission 3 管理中心</h1><p class="muted">公開內容請直接以英文輸入及儲存。</p></div><a class="button secondary" href="../" target="_blank" rel="noopener">查看公開網站 ↗</a></div>
-      <div class="stats"><article><span>資料集合</span><strong id="collectionCount">15</strong></article><article><span>目前資料筆數</span><strong id="recordCount">—</strong></article><article><span>登入身份</span><strong>Admin</strong></article></div>
-      <div class="workspace">
-        <aside class="sidebar"><h2>資料管理</h2><nav id="collectionNav"></nav><h2>系統</h2><button class="nav-item" data-system="logs">操作紀錄</button></aside>
-        <section class="editor-area">
-          <div class="editor-head"><div><p class="eyebrow" id="collectionEyebrow">COLLECTION</p><h2 id="collectionTitle">Mission 基本資料</h2><p class="muted" id="collectionDescription">管理公開網站內容。</p></div><button id="createButton" class="button primary">＋ 新增資料</button></div>
-          <div id="recordList" class="record-list"><p class="muted">載入中…</p></div>
-          <p id="statusMessage" class="status" role="status"></p>
-        </section>
-      </div>
-    </section>
-  </main>
-  <dialog id="recordDialog"><form method="dialog" id="recordForm"><div class="dialog-head"><div><p class="eyebrow">RECORD EDITOR</p><h2 id="dialogTitle">新增資料 / Add New Record</h2><p class="muted small">欄位說明提供中英文；公開內容請只輸入英文。 / Labels are bilingual; enter public content in English only.</p></div><button class="icon-button" value="cancel" aria-label="關閉">×</button></div><div class="form-field"><label for="documentId">文件識別碼 / Document ID</label><input id="documentId" autocomplete="off" placeholder="留白則自動產生 / Leave blank to auto-generate"><small class="field-help">僅在需要固定識別碼時填寫。 / Enter only when a fixed document ID is needed.</small></div><div id="formFields" class="form-grid"></div><p class="muted small">請以英文填寫公開資料。請勿在公開集合放入護照、訂位代碼、私人電話或房間分配等敏感資訊。 / Enter public content in English. Never place passport details, booking references, private phone numbers or room assignments in public collections.</p><div class="dialog-actions"><button class="button secondary" value="cancel">取消</button><button id="saveButton" class="button primary" value="default">儲存資料</button></div><p id="dialogError" class="error" role="alert"></p></form></dialog>
-  <script type="module" src="js/admin-app.js"></script>
-</body></html>
+    <p class="login-foot">2026–2027 APDC Team Laos · Stronger Together</p>
+  </div>
+
+  <div id="adminView" class="admin-view hidden">
+    <aside class="sidebar" id="sidebar">
+      <a class="sidebar-brand" href="/admin/"><span class="brand-mark">M3</span><span><strong>MISSION 03</strong><small>ADMIN CONSOLE</small></span></a>
+      <div class="side-label">管理總覽</div>
+      <button class="nav-item active" data-page="dashboard"><span class="nav-icon">▦</span>儀表板</button>
+      <div class="side-label">任務資料管理</div>
+      <nav id="collectionNav"></nav>
+      <div class="side-label">系統</div>
+      <button class="nav-item" data-page="activityLogs"><span class="nav-icon">◷</span>操作紀錄</button>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span>Firebase 已連線</span></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="menuButton" class="menu-button" aria-label="開啟選單">☰</button>
+        <div><span class="topbar-kicker">APDC 2026–2027</span><strong id="pageCrumb">管理總覽</strong></div>
+        <div class="topbar-right"><a class="public-link" href="/" target="_blank" rel="noopener">查看公開網站 ↗</a><span id="sessionLabel" class="session-label"></span><button id="logoutButton" class="button outline">登出</button></div>
+      </header>
+
+      <section id="dashboardPage" class="page-content">
+        <div class="page-heading"><div><p class="eyebrow">MISSION CONTROL</p><h1>Mission 3 管理總覽</h1><p class="muted">掌握任務進度、行程與各項 Mission 資料。</p></div><span class="mission-pill">12–15 MAR 2027 · VIENTIANE</span></div>
+        <div class="welcome-banner"><div><span class="banner-kicker">2026–2027 APDC TEAM LAOS</span><h2>Stronger Together.</h2><p>Mission 03 · Vientiane, Laos</p></div><div class="banner-date"><strong>03</strong><span>MISSION</span></div></div>
+        <div class="metric-grid">
+          <article class="metric-card"><span class="metric-label">行程項目</span><strong id="metricSchedule">—</strong><small>已建立的行程資料</small><span class="metric-icon">▤</span></article>
+          <article class="metric-card"><span class="metric-label">任務總數</span><strong id="metricTasks">—</strong><small>目前啟用的任務</small><span class="metric-icon">✓</span></article>
+          <article class="metric-card"><span class="metric-label">團隊成員</span><strong id="metricMembers">—</strong><small>已公開的成員資料</small><span class="metric-icon">♙</span></article>
+          <article class="metric-card"><span class="metric-label">航班資料</span><strong id="metricFlights">—</strong><small>已建立的航班項目</small><span class="metric-icon">✈</span></article>
+        </div>
+        <div class="dashboard-grid">
+          <section class="panel quick-panel"><div class="panel-heading"><div><p class="eyebrow">QUICK ACCESS</p><h2>快速管理</h2></div></div><div class="quick-grid">
+            <button data-quick="schedule"><span>▤</span><strong>每日行程</strong><small>新增或調整活動時間</small></button>
+            <button data-quick="tasks"><span>✓</span><strong>任務管理</strong><small>設定負責人與截止日期</small></button>
+            <button data-quick="flights"><span>✈</span><strong>航班資訊</strong><small>管理抵達與離開時間</small></button>
+            <button data-quick="members"><span>♙</span><strong>團隊成員</strong><small>維護公開成員資料</small></button>
+          </div></section>
+          <section class="panel status-panel"><div class="panel-heading"><div><p class="eyebrow">SYSTEM STATUS</p><h2>系統狀態</h2></div><span class="live-badge"><i></i>ONLINE</span></div><div class="status-row"><span>Firebase Authentication</span><strong>已連線</strong></div><div class="status-row"><span>Cloud Firestore</span><strong>已連線</strong></div><div class="status-row"><span>公開網站</span><a href="/" target="_blank" rel="noopener">開啟 ↗</a></div><p class="panel-note">公開網站內容以英文儲存及顯示；此管理介面以繁體中文操作。</p></section>
+        </div>
+        <section class="panel collection-panel"><div class="panel-heading"><div><p class="eyebrow">CONTENT MANAGEMENT</p><h2>資料管理中心</h2><p class="muted">選擇分類即可管理對應資料。</p></div></div><div id="dashboardCollections" class="collection-tiles"></div></section>
+      </section>
+
+      <section id="collectionPage" class="page-content hidden">
+        <div class="page-heading"><div><p class="eyebrow" id="collectionEyebrow">CONTENT MANAGEMENT</p><h1 id="collectionTitle">資料管理</h1><p class="muted" id="collectionDescription"></p></div><button id="createButton" class="button primary">＋ 新增資料</button></div>
+        <div class="panel records-panel"><div class="records-toolbar"><div><strong id="recordCount">0</strong><span>筆資料</span></div><input id="recordSearch" type="search" placeholder="搜尋資料…" aria-label="搜尋資料"></div><div id="recordList" class="record-list"><div class="loading-state">載入資料中…</div></div></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="recordDialog" class="record-dialog">
+    <form id="recordForm" novalidate>
+      <div class="dialog-heading"><div><p class="eyebrow" id="dialogEyebrow">DATA EDITOR</p><h2 id="dialogTitle">新增資料</h2><p class="muted" id="dialogDescription">請填寫資料欄位。</p></div><button type="button" id="closeDialog" class="close-button" aria-label="關閉">×</button></div>
+      <div id="formFields" class="form-grid"></div>
+      <div class="dialog-footer"><p id="dialogError" class="error" role="alert"></p><div><button type="button" id="cancelButton" class="button outline">取消</button><button type="submit" id="saveButton" class="button primary">儲存資料</button></div></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/admin/js/admin-app.js?v=14"></script>
+</body>
+</html>

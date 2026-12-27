@@ -82,7 +82,13 @@ This build is adjusted for the existing project site URL:
 
 The Firebase Web App config has been filled for project `apdc-mission-3`. App Check is intentionally not enabled until its site key is registered and configured.
 
+## V14 international access and mobile checks
+
+- Open `connectivity-check.html` from the actual mobile network (without VPN) to test the site host and Firebase dependencies. Share the copied report if a country has connection problems.
+- `CLOUDFLARE-DEPLOY.md` explains how to publish a second static-hosting mirror on Cloudflare Pages. The mirror uses the same Firebase backend; it is an alternative web address, not a replacement database.
+- The public website and Admin Dashboard include additional narrow-screen and touch-layout improvements.
+- Do not assume that changing the hosting provider fixes blocked Firebase APIs. Confirm the diagnostic results in each country before selecting the final architecture.
 
 ## V11 Admin Dashboard update
 
-The Admin Dashboard now uses bilingual Traditional Chinese / English guided forms instead of a raw JSON editor. Enter public content in English. See `V11-CHANGELOG.md` for details.
+The Admin Dashboard uses bilingual Traditional Chinese / English guided forms. Enter public content in English. See `V11-CHANGELOG.md` for details.

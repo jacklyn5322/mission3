@@ -1,0 +1,16 @@
+# Firebase local cache
+.firebase/
+
+# Dependencies
+node_modules/
+functions/node_modules/
+
+# Local system files
+.DS_Store
+**/.DS_Store
+
+# Logs
+*.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

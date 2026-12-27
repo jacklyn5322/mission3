@@ -13,38 +13,80 @@ function ensureExtraSection(id, title, eyebrow) {
   document.querySelector('.site-footer')?.before(section);
   return section;
 }
+function scheduleMinutes(value){const m=String(value||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(!m)return 9999;let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap){h=h%12+(ap==='PM'?12:0);}return h*60+Number(m[2]);}
 function renderSchedule(records) {
   const host = $('#scheduleContent'); if (!host) return;
   const activeTab = $('.day-tab.active')?.dataset.day || '1';
-  const dayRecords = records.filter(item => String(item.dayNumber ?? item.day ?? '') === activeTab || (activeTab === 'before' && item.kind === 'preparation'))
-    .sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));
-  if (!dayRecords.length) { host.innerHTML = '<p class="flow-note">No published programme items for this date yet.</p>'; return; }
-  host.innerHTML = `<div class="flow-heading"><div><h4>${activeTab==='before'?'Preparation checkpoints':'Confirmed programme'}</h4><p>Latest information from the Mission 3 organiser</p></div><span class="flow-state">LIVE DATA</span></div><div class="flow-table-wrap"><table class="flow-table"><thead><tr><th>TIME</th><th>ACTIVITY</th><th>DETAILS</th><th>VENUE / LEAD</th></tr></thead><tbody>${dayRecords.map(item=>`<tr><td>${esc(item.startTime||item.time||item.date||'TBC')}${item.endTime?` – ${esc(item.endTime)}`:''}</td><td>${esc(item.title||item.item||'')}</td><td>${esc(item.description||'')}</td><td>${esc(item.venue||item.address||'TBC')}<br><strong>${esc(item.lead||'')}</strong></td></tr>`).join('')}</tbody></table></div>`;
-}
-function renderFlights(records) {
-  const tbody = $('#travel .data-table tbody'); if (!tbody) return;
-  tbody.innerHTML = records.length ? records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map(item=>`<tr><td>${esc(item.flightCode||'—')}</td><td>${esc(dateLabel(item.arrivalAt)||'—')}</td><td>${esc(dateLabel(item.departureAt)||'—')}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-cell">Flight information will be published after confirmation.</td></tr>';
-  const head = $('#travel .data-table thead'); if(head) head.innerHTML='<tr><th>FLIGHT CODE</th><th>ARRIVAL TIME</th><th>DEPARTURE TIME</th></tr>';
-}
-function renderAccommodation(records) {
-  const section = $('#accommodation');
-  const feature = $('#accommodation .hotel-feature');
-  let empty = $('#accommodation .accommodation-empty');
-  if (!records.length) {
-    if (feature) feature.hidden = true;
-    if (section && !empty) { empty = document.createElement('p'); empty.className='muted accommodation-empty'; empty.textContent='Accommodation information will be published when confirmed.'; section.append(empty); }
+  const isPreparation = activeTab === 'before';
+  const dayRecords = records
+    .filter(item => String(item.dayNumber ?? item.day ?? '') === activeTab || (isPreparation && item.kind === 'preparation'))
+    .sort((a,b)=>scheduleMinutes(a.startTime || a.time)-scheduleMinutes(b.startTime || b.time));
+
+  if (!dayRecords.length) {
+    host.innerHTML = `<div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Confirmed programme'}</h4><p>Latest information from the Mission 3 organiser</p></div><span class="flow-state">LIVE DATA</span></div><p class="flow-note">No published programme items for this date yet.</p>`;
     return;
   }
-  if (empty) empty.remove();
+
+  const tableRows = dayRecords.map(item => `
+    <tr>
+      <td>${esc(item.startTime||item.time||item.date||'TBC')}${item.endTime?` – ${esc(item.endTime)}`:''}</td>
+      <td>${esc(item.title||item.item||item.checkpoint||'')}</td>
+      <td>${esc(item.description||item.details||'')}</td>
+      <td>${esc(item.venue||item.address||'TBC')}<br><strong>${esc(item.lead||item.leadNames?.join(', ')||'')}</strong></td>
+    </tr>`).join('');
+
+  const mobileCards = dayRecords.map(item => {
+    const time = isPreparation ? (item.date||item.startTime||item.time||'TBC') : `${item.startTime||item.time||'TBC'}${item.endTime?` – ${item.endTime}`:''}`;
+    const title = item.title||item.item||item.checkpoint||'';
+    const details = item.description||item.details||'';
+    const venue = item.venue||item.address||'';
+    const lead = item.lead||(Array.isArray(item.leadNames)?item.leadNames.join(', '):'');
+    return `<article class="schedule-mobile-card">
+      <div class="schedule-mobile-time">${esc(time)}</div>
+      <h5>${esc(title)}</h5>
+      ${details?`<p>${esc(details)}</p>`:''}
+      ${!isPreparation && venue?`<div class="schedule-mobile-meta"><span>VENUE</span><strong>${esc(venue)}</strong></div>`:''}
+      ${lead?`<div class="schedule-mobile-meta"><span>${isPreparation?'RESPONSIBLE LEAD':'LEAD'}</span><strong>${esc(lead)}</strong></div>`:''}
+    </article>`;
+  }).join('');
+
+  host.innerHTML = `
+    <div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Confirmed programme'}</h4><p>Latest information from the Mission 3 organiser</p></div><span class="flow-state">LIVE DATA</span></div>
+    <div class="flow-table-wrap"><table class="flow-table"><thead><tr><th>${isPreparation?'DATE':'TIME'}</th><th>${isPreparation?'CHECKPOINT':'ACTIVITY'}</th><th>DETAILS</th><th>VENUE / LEAD</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+    <div class="schedule-mobile-list">${mobileCards}</div>`;
+}
+
+function renderFlights(records) {
+  const tbody = $('#travel .data-table tbody'); if (!tbody) return;
+  tbody.innerHTML = records.length ? records.map(item=>`<tr><td>${esc((item.memberNames||[]).join(', ')||'—')}</td><td>${esc(dateLabel(item.arrivalAt)||'—')}</td><td>${esc(dateLabel(item.departureAt)||'—')}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-cell">Travel information will be published after confirmation.</td></tr>';
+  const head = $('#travel .data-table thead'); if(head) head.innerHTML='<tr><th>TEAM MEMBER(S)</th><th>ARRIVAL TIME</th><th>DEPARTURE TIME</th></tr>';
+}
+function renderAccommodation(records) {
+  // Hotel details are intentionally kept as the static, curated content in index.html.
+  // Room assignments are a separate public list managed from the admin dashboard.
+  const feature = $('#accommodation .hotel-feature');
   if (feature) feature.hidden = false;
-  const item = records[0];
-  const title = $('#accommodation .hotel-main-copy h3'); if(title) title.textContent=item.hotelName||'Accommodation details';
-  const description = $('#accommodation .hotel-description'); if(description) description.textContent=item.description||'';
-  const photo = $('#accommodation .hotel-photo'); if(photo && item.imageURL) photo.src=item.imageURL;
-  const website = $('#accommodation .hotel-actions .button'); if(website && item.websiteURL) website.href=item.websiteURL;
-  const map = $('#accommodation .hotel-map-link'); if(map && item.mapURL) map.href=item.mapURL;
-  const facts = $('#accommodation .hotel-facts');
-  if(facts) facts.innerHTML=[['ADDRESS',item.address],['PHONE',item.phone],['CHECK-IN',item.checkInTime],['CHECK-OUT',item.checkOutTime],['AIRPORT TRANSFER',item.airportTransferEstimate]].filter(x=>x[1]).map(([k,v])=>`<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
+
+  const host = $('#roomAssignments');
+  if (!host) return;
+
+  const rooms = records
+    .sort((a,b) => String(a.roomName || '').localeCompare(String(b.roomName || ''), 'en', {numeric:true}));
+
+  if (!rooms.length) {
+    host.innerHTML = '<p class="muted room-assignment-empty">Room assignments will be published when confirmed.</p>';
+    return;
+  }
+
+  host.innerHTML = `<div class="room-assignment-grid">${rooms.map(item => {
+    const names = Array.isArray(item.memberNames) ? item.memberNames : [];
+    const capacity = Number(item.roomCapacity || names.length || 1);
+    return `<article class="room-assignment-card">
+      <div class="room-assignment-card-top"><span class="panel-eyebrow">ROOM ASSIGNMENT</span><span class="room-capacity">${names.length}/${capacity} GUEST${capacity===1?'':'S'}</span></div>
+      <h3>${esc(item.roomName || 'Room')}</h3>
+      <ul>${(names.length ? names : ['To be assigned']).map(name => `<li>${esc(name)}</li>`).join('')}</ul>
+    </article>`;
+  }).join('')}</div>`;
 }
 function renderCards(sectionId, records, kind) {
   const section = document.getElementById(sectionId); if(!section) return;
@@ -80,21 +122,22 @@ export function subscribePublicData(db, fs) {
     currentScheduleRecords = records;
     renderSchedule(currentScheduleRecords);
     if (!scheduleTabsBound) { $$('.day-tab').forEach(tab=>tab.addEventListener('click',()=>renderSchedule(currentScheduleRecords))); scheduleTabsBound = true; }
-  });
-  watch('flights',renderFlights);
-  watch('accommodation',renderAccommodation);
-  watch('logistics',records=>renderCards('logistics',records,'logistics'));
-  watch('dressCode',records=>renderCards('dress-code',records,'dress'));
-  watch('contingencies',records=>renderCards('contingency',records,'risk'));
-  watch('members',renderMembers);
-  watch('announcements',renderAnnouncements);
-  watch('transportation',renderTransportation);
+  },false);
+  watch('flights',renderFlights,false);
+  watch('accommodation',renderAccommodation,false);
+  // Room assignments are part of the public team itinerary and are displayed below the hotel profile.
+  watch('logistics',records=>renderCards('logistics',records,'logistics'),false);
+  watch('dressCode',records=>renderCards('dress-code',records,'dress'),false);
+  watch('contingencies',records=>renderCards('contingency',records,'risk'),false);
+  watch('members',renderMembers,false);
+  watch('announcements',renderAnnouncements,false);
+  watch('transportation',renderTransportation,false);
   watch('mission',records=>{
     const item=records.find(x=>x.id==='mission-03')||records[0]; if(!item)return;
     const description=$('.hero-description'); if(description&&item.description)description.textContent=item.description;
     const slogan=$('.hero-slogan'); if(slogan&&item.slogan)slogan.textContent=item.slogan.toUpperCase();
     const title=document.querySelector('title'); if(title&&item.name)title.textContent=`${item.name} | Team Laos`;
-  });
+  },false);
   return ()=>unsubscribers.forEach(unsubscribe=>unsubscribe());
 }
 function $$(selector){return [...document.querySelectorAll(selector)];}
