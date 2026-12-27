@@ -14,7 +14,7 @@ const checks=[
  ['Sub-itinerary required fields and order', ['time','activityName','description','location','responsiblePersonId','sortOrder'].every(k=>admin.includes(k))],
  ['Bulk sub-itinerary save and delete',admin.includes('sdk.writeBatch(db)')&&admin.includes("batch.delete(sdk.doc(db,'scheduleSubitems',id))")],
  ['Sub-itinerary drag and touch reorder',admin.includes("addEventListener('drop'")&&admin.includes('data-up')&&admin.includes('data-down')],
- ['Only By Project and By Person views',html.includes('data-task-view="project"')&&html.includes('data-task-view="person"')&&!html.includes('data-task-view="all"')],
+  ['All Tasks, By Project, and By Person views', html.includes('data-task-view="all"') && html.includes('data-task-view="project"') && html.includes('data-task-view="person"')],
  ['Project/person task group cards with vertical task lists',app.includes('task-group-card')&&app.includes('task-group-list')],
  ['Attire Guide removed from public and admin',!html.includes('ATTIRE GUIDE')&&!admin.includes("id:'dressCode'")&&!admin.includes("dressCode:[")],
  ['Sub-itinerary Firestore rule is admin-write/public-read',rules.includes('match /scheduleSubitems/{id}')],

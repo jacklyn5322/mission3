@@ -15,7 +15,18 @@ function ensureExtraSection(id, title, eyebrow) {
 }
 function scheduleMinutes(value){const m=String(value||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(!m)return 9999;let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap){h=h%12+(ap==='PM'?12:0);}return h*60+Number(m[2]);}
 let publicSubitems = [];
+let publicFlights = [];
 let selectedProgrammePerson = '';
+function renderTravelMovement(kind) {
+  const arrival = kind === 'arrival';
+  const rows = publicFlights.filter(item => arrival ? item.arrivalAt : item.departureAt);
+  const title = arrival ? 'Team arrivals' : 'Team departures';
+  const intro = arrival ? 'Arrival information for the delegation.' : 'Departure information for the delegation.';
+  return `<section class="programme-travel-block ${arrival ? 'arrival-block' : 'departure-block'}">
+    <div class="programme-travel-heading"><div><span>${arrival ? 'WELCOME TO VIENTIANE' : 'SAFE TRAVELS'}</span><h4>${title}</h4><p>${intro}</p></div><strong>${rows.length} ${rows.length === 1 ? 'RECORD' : 'RECORDS'}</strong></div>
+    ${rows.length ? `<div class="programme-travel-list">${rows.map(item => `<article class="programme-travel-row"><div><strong>${esc((item.memberNames || []).join(', ') || 'Team member')}</strong><small>${arrival ? 'ARRIVAL' : 'DEPARTURE'}</small></div><time>${esc(dateLabel(arrival ? item.arrivalAt : item.departureAt) || 'TIME TBC')}</time></article>`).join('')}</div>` : `<p class="programme-travel-empty">Flight ${arrival ? 'arrival' : 'departure'} details will appear here when confirmed in the admin dashboard.</p>`}
+  </section>`;
+}
 function renderSchedule(records) {
   const host = $('#scheduleContent'); if (!host) return;
   const activeTab = $('.day-tab.active')?.dataset.day || '1';
@@ -32,7 +43,7 @@ function renderSchedule(records) {
     const mine=selectedProgrammePerson && (ownerIds.includes(selectedProgrammePerson) || publicSubitems.some(child=>child.parentId===item.id && child.responsiblePersonId===selectedProgrammePerson));
     return `<button type="button" class="programme-parent-card ${mine?'programme-person-match':''}" data-open-programme="${esc(item.id)}"><span class="programme-parent-time">${esc(time)}</span><span class="programme-parent-copy"><small>MAIN ACTIVITY · ${subs.length} DETAILS</small><strong>${esc(title)}</strong><span>${esc(item.description||'Open to view the detailed activity plan.')}</span></span><span class="programme-open-indicator">VIEW DETAILS ↗</span></button>`;
   }).join('');
-  host.innerHTML=`<div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Main activities'}</h4><p>Select a main activity to view its sub-itinerary.</p></div><span class="flow-state">LIVE DATA</span></div>${cards?`<div class="programme-parent-list">${cards}</div>`:`<div class="programme-empty-state"><h5>${isPreparation?'Preparation plan in progress':'Programme details are being prepared'}</h5><p>No main activities have been published for this date yet.</p></div>`}`;
+  host.innerHTML=`${activeTab === '1' ? renderTravelMovement('arrival') : ''}<div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Main activities'}</h4><p>Select a main activity to view its sub-itinerary.</p></div><span class="flow-state">LIVE DATA</span></div>${cards?`<div class="programme-parent-list">${cards}</div>`:`<div class="programme-empty-state"><h5>${isPreparation?'Preparation plan in progress':'Programme details are being prepared'}</h5><p>No main activities have been published for this date yet.</p></div>`}${activeTab === '4' ? renderTravelMovement('departure') : ''}`;
   host.querySelectorAll('[data-open-programme]').forEach(button=>button.addEventListener('click',()=>openProgrammeDetail(button.dataset.openProgramme,records)));
 }
 function openProgrammeDetail(parentId, records){
@@ -45,6 +56,7 @@ function openProgrammeDetail(parentId, records){
 }
 
 function renderFlights(records) {
+  publicFlights = records || [];
   const tbody = $('#travel .data-table tbody'); if (!tbody) return;
   tbody.innerHTML = records.length ? records.map(item=>`<tr><td>${esc((item.memberNames||[]).join(', ')||'—')}</td><td>${esc(dateLabel(item.arrivalAt)||'—')}</td><td>${esc(dateLabel(item.departureAt)||'—')}</td></tr>`).join('') : '<tr><td colspan="3" class="empty-cell">Travel information will be published after confirmation.</td></tr>';
   const head = $('#travel .data-table thead'); if(head) head.innerHTML='<tr><th>TEAM MEMBER(S)</th><th>ARRIVAL TIME</th><th>DEPARTURE TIME</th></tr>';
@@ -84,8 +96,13 @@ function renderCards(sectionId, records, kind) {
   if(kind==='risk') host.innerHTML=records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map((item,i)=>`<article class="risk-card"><span>RISK ${String(i+1).padStart(2,'0')}</span><h3>${esc(item.title)}</h3><p>${esc(item.responsePlan||item.description)}</p><small>RESPONSE LEAD · ${esc(item.responseLead||'TO BE ASSIGNED')}</small></article>`).join('');
 }
 function renderMembers(records) {
-  const section=ensureExtraSection('team-members','Meet the Mission 3 team','09 / TEAM MEMBERS');
-  section.querySelector('.dynamic-content').innerHTML=records.length?`<div class="logistics-grid">${records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map(item=>`<article class="logistics-card">${item.photoURL?`<img src="${esc(item.photoURL)}" alt="${esc(item.fullName)}" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px">`:''}<h3>${esc(item.fullName)}</h3><p>${esc([item.position,item.organization,item.country].filter(Boolean).join(' · '))}</p></article>`).join('')}</div>`:'<p class="muted">Team profiles will be published when confirmed.</p>';
+  const host = $('#teamMembersContent');
+  if (!host) return;
+  const members = [...records].sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));
+  host.innerHTML = members.length ? `<div class="team-member-grid">${members.map(item => `<article class="team-member-card">
+    ${item.photoURL ? `<img src="${esc(item.photoURL)}" alt="${esc(item.fullName || 'Team member')}" loading="lazy">` : `<div class="team-member-placeholder" aria-hidden="true">${esc((item.fullName || '?').trim().charAt(0).toUpperCase())}</div>`}
+    <div class="team-member-copy"><span class="panel-eyebrow">${esc(item.country || 'APDC TEAM')}</span><h3>${esc(item.fullName || 'Team member')}</h3><p>${esc([item.position,item.organization].filter(Boolean).join(' · ') || 'Mission 3 delegation')}</p></div>
+  </article>`).join('')}</div>` : '<p class="muted">Team profiles will be published when confirmed.</p>';
 }
 export function subscribePublicData(db, fs) {
   const unsubscribers=[];
@@ -101,7 +118,7 @@ export function subscribePublicData(db, fs) {
   $('#programmePersonSelect')?.addEventListener('change',e=>{selectedProgrammePerson=e.target.value;renderSchedule(currentScheduleRecords);});
   $('#closeProgrammeDetail')?.addEventListener('click',()=>$('#programmeDetailDialog')?.close());
   $('#programmeDetailDialog')?.addEventListener('click',e=>{if(e.target.id==='programmeDetailDialog')e.target.close();});
-  watch('flights',renderFlights,false);
+  watch('flights',records=>{renderFlights(records);renderSchedule(currentScheduleRecords);},false);
   watch('accommodation',renderAccommodation,false);
   // Room assignments are part of the public team itinerary and are displayed below the hotel profile.
   watch('logistics',records=>renderCards('logistics',records,'logistics'),false);

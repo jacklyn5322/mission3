@@ -1,6 +1,6 @@
 {
   "name": "mission3",
-  "version": "15.4.0",
+  "version": "15.5.0",
   "description": "A static public Mission website with a Firebase-backed management dashboard.",
   "main": "index.js",
   "scripts": {

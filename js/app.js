@@ -14,7 +14,7 @@ const VALID_STATUSES = ["todo", "in_progress", "done"];
 
 let tasks = [...initialTasks];
 let selectedFilter = "all";
-let selectedTaskView = "project";
+let selectedTaskView = "all";
 let selectedProjectId = "";
 let selectedPersonId = "";
 let selectedHighlightName = "";
@@ -98,31 +98,53 @@ function renderTaskStats() {
 
 function renderTasks() {
   const root = $("#taskList");
-  const filteredTasks = tasks.filter(task => {
+  const viewTasks = tasks.filter(task => {
     const status = taskStates[task.id] || "todo";
     return selectedFilter === "all" || status === selectedFilter;
   });
-  const card = task => {
+  const renderCard = task => {
     const status = taskStates[task.id] || "todo";
     const index = tasks.indexOf(task) + 1;
     const linked = liveScheduleItems.find(item => item.id === task.scheduleId);
-    const projectTitle = task.projectTitle || linked?.title || "General tasks";
-    const owners = task.ownerNames?.length ? task.ownerNames : (task.ownerMemberIds||[]).map(id=>liveMembers.find(m=>m.id===id)?.fullName).filter(Boolean);
-    return `<article class="task-card ${status==='done'?'done':''}" data-task-card="${escapeHtml(task.id)}">
-      <div class="task-card-head"><span class="task-index">${String(index).padStart(2,'0')}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div>
-      <div class="task-copy"><h3>${escapeHtml(task.title||'Untitled task')}</h3><p>${escapeHtml(task.description||'Task details will be added by the organiser.')}</p></div>
-      <div class="task-project-label">${escapeHtml(task.projectDate||linked?.date||'Date TBC')} · ${escapeHtml(projectTitle)}</div>
-      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(owners.join(', ')||task.owner||'To be assigned')}</strong></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button></div>
+    const projectTitle = linked?.title || "General tasks";
+    const owners = task.ownerNames?.length ? task.ownerNames : (task.ownerMemberIds || []).map(id => liveMembers.find(m => m.id === id)?.fullName).filter(Boolean);
+    return `<article class="task-card ${status === "done" ? "done" : ""}" data-task-card="${escapeHtml(task.id)}">
+      <div class="task-card-head"><span class="task-index">${String(index).padStart(2, "0")}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div>
+      <div class="task-copy"><h3>${escapeHtml(task.title || "Untitled task")}</h3><p>${escapeHtml(task.description || "Task details will be added by the organiser.")}</p></div>
+      <div class="task-project-label">${escapeHtml(task.projectDate || linked?.date || "Date TBC")} · ${escapeHtml(projectTitle)}</div>
+      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(owners.join(", ") || task.owner || "To be assigned")}</strong></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button></div>
     </article>`;
   };
-  const groups = new Map();
-  for (const task of filteredTasks) {
-    if (selectedTaskView === 'project') { const linked=liveScheduleItems.find(x=>x.id===task.scheduleId); const key=task.projectTitle||linked?.title||'General tasks'; if(!groups.has(key))groups.set(key,[]);groups.get(key).push(task); }
-    else { const names=task.ownerNames?.length?task.ownerNames:(task.ownerMemberIds||[]).map(id=>liveMembers.find(m=>m.id===id)?.fullName).filter(Boolean); const keys=names.length?names:['Unassigned']; for(const name of keys){if(!groups.has(name))groups.set(name,[]);groups.get(name).push(task);} }
+  let markup = "";
+  if (selectedTaskView === "project" || selectedTaskView === "person") {
+    const groups = new Map();
+    for (const task of viewTasks) {
+      let keys;
+      if (selectedTaskView === "project") {
+        const linked = liveScheduleItems.find(item => item.id === task.scheduleId);
+        keys = [linked?.title || "General tasks"];
+      } else {
+        const names = task.ownerNames?.length ? task.ownerNames : (task.ownerMemberIds || []).map(id => liveMembers.find(m => m.id === id)?.fullName).filter(Boolean);
+        keys = names.length ? names : ["Unassigned"];
+      }
+      for (const name of keys) {
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(task);
+      }
+    }
+    markup = [...groups.entries()].map(([name, items]) => `
+      <article class="task-group-card">
+        <header class="task-group-heading"><h3>${escapeHtml(name)}</h3><span>${items.length} TASK${items.length === 1 ? "" : "S"}</span></header>
+        <ul class="task-group-list">${items.map(task => {
+          const status = taskStates[task.id] || "todo";
+          return `<li class="task-list-row"><div><strong>${escapeHtml(task.title || "Untitled task")}</strong><p>${escapeHtml(task.description || "")}</p><span class="task-status ${status}">${getStatusLabel(status)}</span></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></li>`;
+        }).join("")}</ul>
+      </article>`).join("");
+  } else {
+    markup = `<div class="task-grid">${viewTasks.map(renderCard).join("")}</div>`;
   }
-  const taskRow = task => { const status=taskStates[task.id]||'todo'; return `<li class="task-list-row"><div><strong>${escapeHtml(task.title||'Untitled task')}</strong><p>${escapeHtml(task.description||'')}</p><span class="task-status ${status}">${getStatusLabel(status)}</span></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></li>`; };
-  root.innerHTML = [...groups.entries()].map(([name,items])=>`<article class="task-group-card"><header class="task-group-heading"><h3>${escapeHtml(name)}</h3><span>${items.length} TASK${items.length===1?'':'S'}</span></header><ul class="task-group-list">${items.map(taskRow).join('')}</ul></article>`).join('') || `<div class="empty-filter">There are no tasks in this progress category yet.</div>`;
-  $$('[data-cycle-task]', root).forEach(button => button.addEventListener('click', () => changeTaskStatus(button.dataset.cycleTask)));
+  root.innerHTML = markup || `<div class="empty-filter">There are no tasks in this progress category yet.</div>`;
+  $$("[data-cycle-task]", root).forEach(button => button.addEventListener("click", () => changeTaskStatus(button.dataset.cycleTask)));
   renderTaskStats();
 }
 
@@ -249,7 +271,7 @@ function refreshTaskViewOptions(){
   if(highlight){const keep=selectedHighlightName;highlight.innerHTML='<option value="">Select your name</option>'+liveMembers.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.fullName||item.id)}</option>`).join('');highlight.value=keep;}
 }
 function setupTaskViews(){
-  $$('[data-task-view]').forEach(button=>{button.classList.toggle('active',button.dataset.taskView===selectedTaskView);button.addEventListener('click',()=>{selectedTaskView=button.dataset.taskView;$$('[data-task-view]').forEach(tab=>tab.classList.toggle('active',tab===button));$('#taskProjectSelector').hidden=true;$('#taskPersonSelector').hidden=true;renderTasks();});});
+  $$('[data-task-view]').forEach(button=>{button.classList.toggle('active',button.dataset.taskView===selectedTaskView);button.setAttribute('aria-pressed',String(button.dataset.taskView===selectedTaskView));button.addEventListener('click',()=>{selectedTaskView=button.dataset.taskView;$$('[data-task-view]').forEach(tab=>{const active=tab===button;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});renderTasks();});});
   $('#taskProjectFilter')?.addEventListener('change',event=>{selectedProjectId=event.target.value;renderTasks();});
   $('#taskPersonFilter')?.addEventListener('change',event=>{selectedPersonId=event.target.value;renderTasks();});
   refreshTaskViewOptions();

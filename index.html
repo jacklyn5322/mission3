@@ -7,7 +7,7 @@
   <meta name="description" content="APDC Team Laos Mission 03 planning and coordination website.">
   <title>APDC Mission 03 | Team Laos</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/styles.css?v=15.4">
+  <link rel="stylesheet" href="assets/styles.css?v=15.5">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -66,12 +66,12 @@
 
     <div class="mission-nav-wrap">
       <nav class="primary-nav" id="primaryNav" aria-label="Main navigation">
-        <a href="#overview" data-page-view="overview" class="active">Overview</a>
         <a href="#schedule" data-page-view="schedule">Programme</a>
         <a href="#tasks" data-page-view="tasks">Team Tasks</a>
         <a href="#travel" data-page-view="travel">Travel</a>
         <a href="#accommodation" data-page-view="accommodation">Accommodation</a>
         <a href="#logistics" data-page-view="logistics">Logistics</a>
+        <a href="#team-members" data-page-view="team-members">Team Members</a>
         <a href="admin/">Admin</a>
       </nav>
     </div>
@@ -123,8 +123,9 @@
           <div class="task-progress-overview"><div class="progress-topline"><span>OVERALL COMPLETION</span><strong id="taskSummaryText">0% complete</strong></div><div class="progress-track"><span id="taskSummaryBar"></span></div></div>
         </div>
         <div class="task-view-tabs" role="tablist" aria-label="Task views">
-          <button type="button" class="task-view-tab active" data-task-view="project">By Project</button>
-          <button type="button" class="task-view-tab" data-task-view="person">By Person</button>
+          <button type="button" class="task-view-tab active" data-task-view="all" aria-pressed="true">All Tasks</button>
+          <button type="button" class="task-view-tab" data-task-view="project" aria-pressed="false">By Project</button>
+          <button type="button" class="task-view-tab" data-task-view="person" aria-pressed="false">By Person</button>
         </div>
         <div class="task-toolbar">
           <div class="filter-tabs" role="group" aria-label="Filter task progress">
@@ -205,6 +206,16 @@
         </div>
       </section>
 
+      <section class="content-section team-members-section" id="team-members">
+        <div class="section-heading">
+          <div><p class="overline"><span class="overline-mark"></span> 09 / TEAM MEMBERS</p><h2>Meet the Mission 3 team.</h2></div>
+          <p class="section-intro">Get to know the people bringing the mission together across the APDC region.</p>
+        </div>
+        <div class="dynamic-content" id="teamMembersContent">
+          <p class="muted">Team profiles will be published when confirmed.</p>
+        </div>
+      </section>
+
       <footer class="site-footer">
         <a class="footer-brand" href="#top"><span class="footer-mark">APDC</span><span><strong>TEAM LAOS</strong><small>2026–2027 · STRONGER TOGETHER</small></span></a>
         <p>Mission 03 coordination space<br>Information will be updated as arrangements are confirmed.</p>
@@ -216,11 +227,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
 (() => {
-  const views = ['overview','schedule','tasks','travel','accommodation','logistics'];
+  const views = ['schedule','tasks','travel','accommodation','logistics','team-members'];
   const links = [...document.querySelectorAll('[data-page-view]')];
   const sections = Object.fromEntries(views.map(id => [id, document.getElementById(id)]));
   function showView(id) {
-    if (!sections[id]) id = 'overview';
+    if (!sections[id]) id = 'schedule';
     for (const key of views) {
       if (sections[key]) sections[key].hidden = key !== id;
     }
@@ -236,9 +247,9 @@
     document.getElementById('primaryNav')?.classList.remove('open');
     document.getElementById('mobileNavToggle')?.setAttribute('aria-expanded','false');
   }));
-  showView(views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview');
+  showView(views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'schedule');
 })();
 </script>
-<script type="module" src="js/app.js?v=15.3"></script>
+<script type="module" src="js/app.js?v=15.5"></script>
 </body>
 </html>

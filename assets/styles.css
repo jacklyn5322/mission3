@@ -2132,3 +2132,69 @@ button, select, input, textarea { max-width: 100%; }
   .task-counts strong { font-size: 23px; }
   .task-counts span { font-size: 8px; }
 }
+
+
+/* V15.5 — navigation, Team Members and travel clarity */
+#team-members .team-member-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;
+}
+.team-member-card{
+  min-width:0;overflow:hidden;border:1px solid #dfe5ec;border-radius:14px;
+  background:#fff;box-shadow:0 8px 24px rgba(19,15,45,.055);
+}
+.team-member-card>img,.team-member-placeholder{
+  display:flex;width:100%;aspect-ratio:4/3;object-fit:cover;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#172343,#294e76);color:#f2cc7a;font-size:48px;font-weight:800;
+}
+.team-member-copy{padding:18px 20px 21px}
+.team-member-copy .panel-eyebrow{color:#52627c;font-weight:850}
+.team-member-copy h3{margin:7px 0;color:#111a36;font-size:21px;line-height:1.25;font-weight:850}
+.team-member-copy p{margin:0;color:#536078;font-size:14px;line-height:1.55}
+.task-view-tabs{display:flex;gap:9px;flex-wrap:wrap}
+.task-view-tab{min-height:44px;padding:10px 18px;font-size:14px;font-weight:800}
+.task-view-tab[aria-pressed="true"]{background:#079bd4;color:#fff;border-color:#079bd4}
+.task-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.task-group-card{min-width:0}
+.task-group-list{padding:0 18px}
+.task-list-row{min-width:0}
+.task-list-row .task-action{white-space:nowrap}
+#travel .panel-heading{background:#fff;align-items:center}
+#travel .panel-heading h3{color:#11162f;font-size:clamp(25px,2.6vw,32px);font-weight:900;letter-spacing:-.025em}
+#travel .panel-eyebrow{color:#47536b;font-size:12px;font-weight:900;letter-spacing:.14em}
+#travel .pending-badge{color:#594700;background:#fff4c7;font-weight:900}
+#travel .data-table th{color:#fff;background:#11102d;font-size:12px;font-weight:900;letter-spacing:.1em}
+#travel .data-table td{color:#171b32;font-size:15px;font-weight:600}
+.programme-travel-block{margin:0 0 24px;padding:20px;border:1px solid #dce3eb;border-radius:13px;background:#fff}
+.programme-travel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px}
+.programme-travel-heading>div>span{color:#1d4b8c;font-size:10px;font-weight:900;letter-spacing:.15em}
+.programme-travel-heading h4{margin:5px 0;color:#141831;font-size:22px;font-weight:900}
+.programme-travel-heading p{margin:0;color:#59657a;font-size:14px}
+.programme-travel-heading>strong{padding:7px 10px;border-radius:7px;background:#edf4fb;color:#1b477e;font-size:10px;letter-spacing:.08em;white-space:nowrap}
+.programme-travel-list{display:grid;gap:8px}
+.programme-travel-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 14px;border-radius:9px;background:#f5f7fa}
+.programme-travel-row>div{display:grid;gap:4px;min-width:0}
+.programme-travel-row strong{color:#17213c;font-size:14px;overflow-wrap:anywhere}
+.programme-travel-row small{color:#647188;font-size:10px;font-weight:850;letter-spacing:.1em}
+.programme-travel-row time{color:#1c4e88;font-size:13px;font-weight:800;text-align:right}
+.programme-travel-empty{margin:0;padding:14px;border-radius:8px;background:#f6f7fa;color:#58647a;font-size:14px}
+@media(max-width:700px){
+  #team-members .team-member-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .team-member-copy{padding:13px}
+  .team-member-copy h3{font-size:17px}
+  .team-member-copy p{font-size:12px}
+  .task-view-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .task-view-tab{padding:9px 5px;font-size:12px;min-width:0}
+  .task-group-heading{padding:14px}
+  .task-group-list{padding:0 12px}
+  .task-list-row{grid-template-columns:minmax(0,1fr);gap:10px}
+  .task-list-row .task-action{justify-self:start}
+  #travel .panel-heading{padding:17px}
+  #travel .panel-heading h3{font-size:25px}
+  .programme-travel-block{padding:14px;margin-bottom:16px}
+  .programme-travel-heading h4{font-size:19px}
+  .programme-travel-row{align-items:flex-start;flex-direction:column;gap:8px}
+  .programme-travel-row time{text-align:left}
+}
+@media(max-width:390px){
+  #team-members .team-member-grid{grid-template-columns:1fr}
+}
