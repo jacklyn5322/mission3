@@ -20,12 +20,7 @@ service cloud.firestore {
         && request.resource.data.status in ['todo','in_progress','done']
         && request.resource.data.updatedAt == request.time;
     }
-    function validChecklistIds(items) {
-      return items.toSet().hasOnly([
-        'passport','visa','flight-ticket','insurance','copies','payment','roaming','group-chat',
-        'power','business-attire','team-wear','shoes','weather','medication','dietary','emergency','session-materials'
-      ]);
-    }
+
 
     // Mission content is public to authenticated site visitors (anonymous Firebase Auth); only the admin can write.
     match /mission/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
@@ -34,11 +29,8 @@ service cloud.firestore {
     match /members/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /flights/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /accommodation/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
-    match /transportation/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /logistics/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /dressCode/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
-    match /contingencies/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
-    match /announcements/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
 
     // Anyone with the public URL can update only the progress fields of the fixed task list.
     match /taskProgress/{taskId} {
@@ -47,19 +39,6 @@ service cloud.firestore {
       allow update: if (isAdmin() || (isAnonymousVisitor() && isAllowedTask(taskId)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
         && hasValidTaskProgress();
-      allow delete: if false;
-    }
-
-    // Each anonymous browser identity can access only its own checklist, with a strict ID allowlist.
-    match /personalChecklists/{uid} {
-      allow read: if isAnonymousVisitor() && request.auth.uid == uid;
-      allow create, update: if isAnonymousVisitor() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['completed','updatedAt'])
-        && request.resource.data.keys().hasAll(['completed','updatedAt'])
-        && request.resource.data.completed is list
-        && request.resource.data.completed.size() <= 17
-        && validChecklistIds(request.resource.data.completed)
-        && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 

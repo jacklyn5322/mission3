@@ -8,27 +8,21 @@ const COLLECTIONS = [
   {id:'members',title:'團隊成員',desc:'管理公開成員姓名、國家、組織、職稱與照片。',icon:'♙'},
   {id:'flights',title:'團隊航班安排',desc:'依團隊成員管理抵達與離開時間。',icon:'✈'},
   {id:'accommodation',title:'房間分配',desc:'依房間安排入住成員與房型人數。',icon:'⌂'},
-  {id:'transportation',title:'交通安排',desc:'管理接送日期、時間、上下車地點及車輛。',icon:'⇄'},
   {id:'logistics',title:'後勤事項',desc:'管理場地、餐飲、通訊及現場執行安排。',icon:'▧'},
   {id:'dressCode',title:'服裝規定',desc:'管理每日服裝主題與活動場合說明。',icon:'◇'},
-  {id:'contingencies',title:'緊急應變',desc:'管理風險項目、應變方案及負責窗口。',icon:'⚑'},
-  {id:'announcements',title:'公告管理',desc:'撰寫公告、設定發布狀態與到期時間。',icon:'▣'},
   {id:'systemSettings',title:'系統設定',desc:'管理公開網站使用的系統設定。',icon:'⚙'}
 ];
 const F = (key,label,type='text',opts={}) => ({key,label,type,...opts});
 const SCHEMAS = {
   mission:[F('name','Mission 名稱','text',{required:true}),F('organization','主辦團隊'),F('slogan','活動標語'),F('startDate','開始日期','date'),F('endDate','結束日期','date'),F('timezone','時區','text',{default:'Asia/Vientiane'}),F('destination','目的地'),F('description','公開介紹','textarea',{full:true}),F('status','Mission 狀態','select',{options:['planning','confirmed','completed']})],
-  schedule:[F('date','日期／第幾天','missionDate',{required:true}),F('startTime','開始時間','time12',{required:true}),F('endTime','結束時間','time12',{required:true}),F('title','活動名稱','text',{required:true}),F('description','活動說明','textarea',{full:true}),F('venue','地點'),F('address','地址'),F('leadMemberIds','負責窗口','members',{full:true}),F('status','狀態','select',{options:['planned','confirmed','cancelled']})],
+  schedule:[F('date','日期／第幾天','missionDate',{required:true}),F('startTime','開始時間','time12',{required:true}),F('endTime','結束時間','time12',{required:true}),F('title','活動名稱','text',{required:true}),F('description','活動說明','textarea',{full:true}),F('flow','活動流程（每行一個步驟）','textarea',{full:true,hint:'每行輸入一個流程步驟，前台會自動整理成清楚的步驟清單。'}),F('dressCode','穿著','select',{options:['Business Suit','APDC Pink Polo Shirt','Team Polo Shirt','Team Party Outfit','Casual Attire']}),F('venue','地點'),F('address','地址'),F('leadMemberIds','負責窗口','members',{full:true}),F('status','狀態','select',{options:['planned','confirmed','cancelled']})],
   tasks:[F('title','任務名稱','text',{required:true}),F('description','任務說明','textarea',{full:true}),F('scheduleId','所屬專案／每日行程','scheduleItems',{full:true}),F('ownerMemberIds','負責人','members',{full:true}),F('dueDate','截止日期','date'),F('priority','優先程度','select',{options:['low','normal','high','urgent'],default:'normal'}),F('sortOrder','顯示排序','number',{default:0}),F('isActive','啟用任務','checkbox',{default:true}),F('allowMemberUpdate','允許公開訪客更新進度','checkbox',{default:true})],
   taskProgress:[F('status','任務進度','select',{options:['todo','in_progress','done'],required:true})],
   members:[F('fullName','姓名','text',{required:true}),F('country','國家'),F('organization','所屬組織'),F('position','職稱'),F('photoURL','照片網址','url'),F('sortOrder','顯示排序','number',{default:0})],
   flights:[F('memberIds','團隊成員','members',{full:true,required:true}),F('arrivalAt','抵達時間','datetime12'),F('departureAt','離開時間','datetime12')],
   accommodation:[F('roomName','房間名稱／房號','text',{required:true}),F('roomCapacity','房間人數','select',{options:['1','2','3'],default:'1'}),F('memberIds','入住成員','members',{full:true}),F('notes','備註','textarea',{full:true})],
-  transportation:[F('date','日期','date'),F('pickupTime','接送時間','time'),F('pickupLocation','上車地點'),F('dropoffLocation','下車地點'),F('vehicleType','車輛類型'),F('capacity','乘載人數','number'),F('assignedMemberIds','相關成員 ID','text',{hint:'多個 ID 請以逗號分隔。'}),F('notes','備註','textarea',{full:true}),F('status','安排狀態','select',{options:['planned','confirmed','completed','cancelled']}),F('sortOrder','顯示排序','number',{default:0})],
   logistics:[F('category','分類','select',{options:['venue','catering','communications','equipment','other']}),F('title','事項名稱','text',{required:true}),F('description','事項說明','textarea',{full:true}),F('date','日期','date'),F('location','地點'),F('responsibleLead','負責窗口'),F('status','狀態','select',{options:['planned','in_progress','completed','cancelled']}),F('sortOrder','顯示排序','number',{default:0})],
   dressCode:[F('dayNumber','第幾天','number',{default:1}),F('date','日期','date'),F('title','服裝主題','text',{required:true}),F('subtitle','副標題'),F('description','服裝說明','textarea',{full:true}),F('styleTag','風格標籤'),F('sortOrder','顯示排序','number',{default:0})],
-  contingencies:[F('title','風險／應變項目','text',{required:true}),F('description','情況說明','textarea',{full:true}),F('responsePlan','應變方案','textarea',{full:true}),F('responseLead','負責窗口'),F('priority','優先程度','select',{options:['low','normal','high','urgent'],default:'normal'}),F('status','處理狀態','select',{options:['planned','in_progress','resolved']}),F('sortOrder','顯示排序','number',{default:0})],
-  announcements:[F('title','公告標題','text',{required:true}),F('content','公告內容','textarea',{full:true,required:true}),F('category','公告分類','select',{options:['general','schedule','travel','urgent','reminder'],default:'general'}),F('priority','優先程度','select',{options:['normal','high','urgent'],default:'normal'}),F('publishedAt','發布時間','datetime'),F('expiresAt','到期時間','datetime')],
   systemSettings:[F('updatedBy','更新者','text',{default:'admin'})]
 };
 const $ = selector => document.querySelector(selector);
@@ -231,7 +225,7 @@ async function saveRecord(event){
     if(activeCollection==='accommodation' && (data.memberIds||[]).length>Number(data.roomCapacity||1)) throw new Error('入住成員人數不可超過房間設定人數。');
     for(const field of (SCHEMAS[activeCollection]||[]))if(field.required&&(data[field.key]===undefined||data[field.key]===''||(Array.isArray(data[field.key])&&!data[field.key].length)))throw new Error(`請填寫「${field.label}」。`);
     for(const field of (SCHEMAS[activeCollection]||[]))if(['datetime','datetime12'].includes(field.type)&&data[field.key] instanceof Date)data[field.key]=sdk.Timestamp.fromDate(data[field.key]);
-    if(['mission','schedule','tasks','members','flights','accommodation','transportation','logistics','dressCode','contingencies','announcements'].includes(activeCollection))data.isPublished=true;
+    if(['mission','schedule','tasks','members','flights','accommodation','logistics','dressCode'].includes(activeCollection))data.isPublished=true;
     if(activeCollection==='tasks')data.isActive=true;
     const fixedId=activeCollection==='mission'?'mission-03':activeCollection==='systemSettings'?'public':'';
     const id=editingId||fixedId;

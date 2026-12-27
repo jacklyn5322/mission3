@@ -60,46 +60,6 @@ export const tasks = [
   }
 ];
 
-export const checklistGroups = [
-  {
-    title: "Travel documents",
-    items: [
-      { id: "passport", text: "Check passport validity and entry requirements" },
-      { id: "visa", text: "Confirm visa or arrival approval requirements" },
-      { id: "flight-ticket", text: "Save the confirmed flight itinerary" },
-      { id: "insurance", text: "Arrange travel insurance" },
-      { id: "copies", text: "Keep secure copies of essential documents" }
-    ]
-  },
-  {
-    title: "Payments & connectivity",
-    items: [
-      { id: "payment", text: "Prepare payment cards and local currency" },
-      { id: "roaming", text: "Arrange roaming, SIM or eSIM access" },
-      { id: "group-chat", text: "Join the mission communication channel" },
-      { id: "power", text: "Pack a travel adapter and charged power bank" }
-    ]
-  },
-  {
-    title: "Clothing & luggage",
-    items: [
-      { id: "business-attire", text: "Prepare clothing for formal sessions" },
-      { id: "team-wear", text: "Pack the designated APDC / Team Laos clothing" },
-      { id: "shoes", text: "Bring suitable footwear for the programme" },
-      { id: "weather", text: "Check the local forecast before packing" }
-    ]
-  },
-  {
-    title: "Health & working materials",
-    items: [
-      { id: "medication", text: "Pack personal medication and essentials" },
-      { id: "dietary", text: "Share dietary or accessibility needs with the organiser" },
-      { id: "emergency", text: "Save the relevant emergency contact information" },
-      { id: "session-materials", text: "Prepare presentation files and required equipment" }
-    ]
-  }
-];
-
 export const scheduleDays = [
   {
     id: "1", label: "Day 1", date: "03/12", weekday: "FRIDAY",

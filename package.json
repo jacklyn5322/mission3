@@ -1,0 +1,28 @@
+{
+  "name": "mission3",
+  "version": "1.0.0",
+  "description": "A static public Mission website with a Firebase-backed management dashboard.",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run",
+    "test:static": "vitest run",
+    "test:config": "node scripts/health-check.mjs",
+    "health-check": "npm run test:config && npm run test:static",
+    "preview": "firebase emulators:start --only hosting --project demo-mission3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacklyn5322/mission3.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/jacklyn5322/mission3/issues"
+  },
+  "homepage": "https://github.com/jacklyn5322/mission3#readme",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase-tools": "^16.0.1",
+    "vitest": "^5.1.2"
+  }
+}

@@ -7,7 +7,7 @@
   <meta name="description" content="APDC Team Laos Mission 03 planning and coordination website.">
   <title>APDC Mission 03 | Team Laos</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/styles.css?v=14">
+  <link rel="stylesheet" href="assets/styles.css?v=15">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -28,11 +28,12 @@
       </div>
       <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-expanded="false" aria-controls="primaryNav">Menu <span aria-hidden="true">☰</span></button>
       <nav class="primary-nav" id="primaryNav" aria-label="Main navigation">
-        <a href="#overview">Overview</a>
-        <a href="#schedule">Programme</a>
-        <a href="#tasks">Tasks</a>
-        <a href="#travel">Travel</a>
-        <a href="#checklist">Checklist</a>
+        <a href="#overview" data-page-view="overview" class="active">Overview</a>
+        <a href="#schedule" data-page-view="schedule">Programme</a>
+        <a href="#tasks" data-page-view="tasks">Team Tasks</a>
+        <a href="#travel" data-page-view="travel">Travel</a>
+        <a href="#accommodation" data-page-view="accommodation">Accommodation</a>
+        <a href="#logistics" data-page-view="logistics">Logistics</a>
         <a href="admin/">Admin</a>
       </nav>
       <div class="header-status"><span class="status-dot"></span><span id="connectionLabel">LOCAL PREVIEW</span></div>
@@ -123,6 +124,7 @@
           <button type="button" class="task-view-tab" data-task-view="person">By Person</button>
         </div>
         <div class="task-view-selectors">
+          <label class="task-person-highlight">Highlight my tasks<select id="taskHighlightPerson"><option value="">Select your name</option></select></label>
           <label id="taskProjectSelector" hidden>Choose project<select id="taskProjectFilter"><option value="">All projects</option></select></label>
           <label id="taskPersonSelector" hidden>Choose team member<select id="taskPersonFilter"><option value="">All team members</option></select></label>
         </div>
@@ -219,30 +221,6 @@
         </div>
       </section>
 
-      <section class="content-section checklist-section" id="checklist">
-        <div class="section-heading">
-          <div><p class="overline"><span class="overline-mark"></span> 07 / PERSONAL CHECKLIST</p><h2>Get your own preparations in order.</h2></div>
-          <p class="section-intro">Tick off each item as it is completed. Personal progress is saved separately for the browser you are using.</p>
-        </div>
-        <div class="checklist-layout">
-          <aside class="checklist-progress surface-panel"><span class="panel-eyebrow">MY PREPARATION STATUS</span><div class="checklist-ring" id="checklistRing"><div><strong id="checklistPercent">0%</strong><span>COMPLETE</span></div></div><h3 id="checklistProgressTitle">A little preparation goes a long way.</h3><p id="checklistProgressCopy">Your checklist is personal to this browser. Tick an item when it is ready.</p><button class="reset-button" id="resetChecklist" type="button">Reset my checklist <span aria-hidden="true">↺</span></button></aside>
-          <div class="checklist-groups" id="checklistGroups"></div>
-        </div>
-      </section>
-
-      <section class="content-section" id="contingency">
-        <div class="section-heading">
-          <div><p class="overline"><span class="overline-mark"></span> 08 / CONTINGENCY PLAN</p><h2>Know the next step if plans shift.</h2></div>
-          <p class="section-intro">Identify a response lead and an alternative approach for situations that could affect the mission.</p>
-        </div>
-        <div class="risk-grid">
-          <article class="risk-card"><span>RISK 01</span><h3>Travel interruption</h3><p>Keep alternative routes in view, store booking details securely and identify who will coordinate team updates.</p><small>RESPONSE LEAD · TO BE ASSIGNED</small></article>
-          <article class="risk-card"><span>RISK 02</span><h3>Venue or equipment issue</h3><p>Identify a backup space or reduced session setup, and keep essential materials available offline.</p><small>RESPONSE LEAD · TO BE ASSIGNED</small></article>
-          <article class="risk-card"><span>RISK 03</span><h3>Programme adjustment</h3><p>Nominate one person to issue changes and make the latest programme version easy for everyone to find.</p><small>RESPONSE LEAD · TO BE ASSIGNED</small></article>
-          <article class="risk-card"><span>RISK 04</span><h3>Health or urgent support</h3><p>Confirm local emergency contacts, medical support options and the person responsible for coordinating assistance.</p><small>RESPONSE LEAD · TO BE ASSIGNED</small></article>
-        </div>
-      </section>
-
       <footer class="site-footer">
         <a class="footer-brand" href="#top"><span class="footer-mark">APDC</span><span><strong>TEAM LAOS</strong><small>2026–2027 · STRONGER TOGETHER</small></span></a>
         <p>Mission 03 coordination space<br>Information will be updated as arrangements are confirmed.</p>
@@ -251,6 +229,31 @@
     </div>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/app.js"></script>
+  <script>
+(() => {
+  const views = ['overview','schedule','tasks','travel','accommodation','logistics'];
+  const links = [...document.querySelectorAll('[data-page-view]')];
+  const sections = Object.fromEntries(views.map(id => [id, document.getElementById(id)]));
+  function showView(id) {
+    if (!sections[id]) id = 'overview';
+    for (const key of views) {
+      if (sections[key]) sections[key].hidden = key !== id;
+    }
+    links.forEach(link => link.classList.toggle('active', link.dataset.pageView === id));
+    document.querySelector('.content-container')?.scrollTo?.(0,0);
+    window.scrollTo({top:0,behavior:'instant'});
+    document.body.dataset.activePage = id;
+  }
+  links.forEach(link => link.addEventListener('click', event => {
+    if (!sections[link.dataset.pageView]) return;
+    event.preventDefault(); showView(link.dataset.pageView);
+    history.replaceState(null,'',`#${link.dataset.pageView}`);
+    document.getElementById('primaryNav')?.classList.remove('open');
+    document.getElementById('mobileNavToggle')?.setAttribute('aria-expanded','false');
+  }));
+  showView(views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview');
+})();
+</script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

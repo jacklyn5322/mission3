@@ -1,6 +1,5 @@
 import {
   tasks as initialTasks,
-  checklistGroups,
   scheduleDays,
   schedulePlaceholders,
   preMissionPlaceholders
@@ -11,7 +10,6 @@ import { subscribePublicData } from "./services/public-data.js";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const TASK_STORAGE_KEY = "apdc-mission03-v10-task-progress-preview";
-const CHECKLIST_STORAGE_KEY = "apdc-mission03-v10-personal-checklist-preview";
 const VALID_STATUSES = ["todo", "in_progress", "done"];
 
 let tasks = [...initialTasks];
@@ -19,10 +17,10 @@ let selectedFilter = "all";
 let selectedTaskView = "all";
 let selectedProjectId = "";
 let selectedPersonId = "";
+let selectedHighlightName = "";
 let liveScheduleItems = [];
 let liveMembers = [];
 let taskStates = Object.fromEntries(tasks.map(task => [task.id, "todo"]));
-let completedChecklistItems = [];
 let firebaseDb = null;
 let anonymousUser = null;
 let firebaseModules = null;
@@ -114,11 +112,14 @@ function renderTasks() {
     const linkedProject = liveScheduleItems.find(item=>item.id===task.scheduleId);
     const projectTitle = task.projectTitle || linkedProject?.title || "";
     const projectDate = task.projectDate || linkedProject?.date || "";
-    return `<article class="task-card ${status === "done" ? "done" : ""}" data-task-card="${escapeHtml(task.id)}">
+    const taskOwnerNames = task.ownerNames?.length ? task.ownerNames : (task.ownerMemberIds||[]).map(id=>liveMembers.find(member=>member.id===id)?.fullName).filter(Boolean);
+    const owners=taskOwnerNames.join(", ");
+    const highlighted=selectedHighlightName && taskOwnerNames.includes(selectedHighlightName);
+    return `<article class="task-card ${status === "done" ? "done" : ""} ${selectedHighlightName ? (highlighted ? "person-highlighted" : "person-dimmed") : ""}" data-task-card="${escapeHtml(task.id)}">
       <div class="task-card-head"><span class="task-index">${String(index).padStart(2, "0")}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div>
-      <div class="task-copy"><h3>${escapeHtml(task.title)}</h3><p>${escapeHtml(task.description)}</p></div>
-      ${projectTitle?`<div class="task-project-label">${escapeHtml(projectDate)} · ${escapeHtml(projectTitle)}</div>`:""}
-      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml((task.ownerNames||[]).join(", ") || task.owner || "To be assigned")}</strong></div>
+      <div class="task-copy"><h3>${escapeHtml(task.title || "Untitled task")}</h3><p>${escapeHtml(task.description || "Task details will be added by the organiser.")}</p></div>
+      ${projectTitle?`<div class="task-project-label">${escapeHtml(projectDate || "Date TBC")} · ${escapeHtml(projectTitle || "General project")}</div>`:""}
+      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(taskOwnerNames.join(", ") || task.owner || "To be assigned")}</strong></div>
       <button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button></div>
     </article>`;
   };
@@ -129,7 +130,7 @@ function renderTasks() {
     taskMarkup=[...groups.entries()].map(([label,items])=>`<section class="task-category-group"><h3>${escapeHtml(label)}</h3><div class="task-grid-inner">${items.map(renderCard).join('')}</div></section>`).join('');
   }else if(selectedTaskView==='person' && !selectedPersonId){
     const groups=new Map();
-    for(const task of filteredTasks){const names=task.ownerNames?.length?task.ownerNames:['Unassigned'];for(const name of names){if(!groups.has(name))groups.set(name,[]);groups.get(name).push(task);}}
+    for(const task of filteredTasks){const names=task.ownerNames?.length?task.ownerNames:(task.ownerMemberIds||[]).map(id=>liveMembers.find(member=>member.id===id)?.fullName).filter(Boolean);if(!names.length)names.push('Unassigned');for(const name of names){if(!groups.has(name))groups.set(name,[]);groups.get(name).push(task);}}
     taskMarkup=[...groups.entries()].map(([label,items])=>`<section class="task-category-group"><h3>${escapeHtml(label)}</h3><div class="task-grid-inner">${items.map(renderCard).join('')}</div></section>`).join('');
   }else taskMarkup=filteredTasks.map(renderCard).join('');
   root.innerHTML=taskMarkup||`<div class="empty-filter">There are no tasks in this progress category yet.</div>`;
@@ -255,70 +256,11 @@ function setupScheduleTabs() {
   renderSchedule("1");
 }
 
-function renderChecklist() {
-  const root = $("#checklistGroups");
-  let total = 0;
-  let complete = 0;
-
-  root.innerHTML = checklistGroups.map(group => {
-    const count = group.items.filter(item => completedChecklistItems.includes(item.id)).length;
-    const itemMarkup = group.items.map(item => {
-      total += 1;
-      const checked = completedChecklistItems.includes(item.id);
-      if (checked) complete += 1;
-      return `<label class="check-item"><input type="checkbox" data-check-item="${escapeHtml(item.id)}" ${checked ? "checked" : ""}><span>${escapeHtml(item.text)}</span></label>`;
-    }).join("");
-    return `<section class="check-group"><h3>${escapeHtml(group.title)} <span>${count}/${group.items.length}</span></h3>${itemMarkup}</section>`;
-  }).join("");
-
-  $$('[data-check-item]', root).forEach(input => {
-    input.addEventListener("change", () => updateChecklist(input.dataset.checkItem, input.checked));
-  });
-
-  const percent = total ? Math.round((complete / total) * 100) : 0;
-  $("#checklistPercent").textContent = `${percent}%`;
-  $("#checklistRing").style.background = `conic-gradient(var(--jci-blue) ${percent * 3.6}deg, #e4eaf0 0deg)`;
-  $("#checklistProgressTitle").textContent = percent === 100
-    ? "Your preparation list is complete."
-    : percent >= 60 ? "Good progress. Keep it moving."
-      : percent > 0 ? "You're making a start."
-        : "Start with the essentials.";
-  $("#checklistProgressCopy").textContent = `${complete} of ${total} items checked on this browser.`;
-}
-
-async function updateChecklist(itemId, isChecked) {
-  const isKnown = checklistGroups.some(group => group.items.some(item => item.id === itemId));
-  if (!isKnown) return;
-
-  const previous = [...completedChecklistItems];
-  completedChecklistItems = isChecked
-    ? [...new Set([...completedChecklistItems, itemId])]
-    : completedChecklistItems.filter(item => item !== itemId);
-  renderChecklist();
-
-  if (firebaseConnected && firebaseDb && anonymousUser && firebaseModules) {
-    try {
-      await firebaseModules.setDoc(firebaseModules.doc(firebaseDb, "personalChecklists", anonymousUser.uid), {
-        completed: completedChecklistItems,
-        updatedAt: firebaseModules.serverTimestamp()
-      }, { merge: true });
-    } catch (error) {
-      console.error("Checklist sync failed:", error);
-      completedChecklistItems = previous;
-      renderChecklist();
-      showToast("Your checklist could not be synced. Please try again.");
-    }
-  } else if (!isFirebaseConfigured()) {
-    saveLocal(CHECKLIST_STORAGE_KEY, completedChecklistItems);
-  } else {
-    completedChecklistItems = previous; renderChecklist(); showToast("Firebase is not connected. This change was not saved.");
-  }
-}
-
 function refreshTaskViewOptions(){
-  const project=$('#taskProjectFilter'),person=$('#taskPersonFilter');
+  const project=$('#taskProjectFilter'),person=$('#taskPersonFilter'),highlight=$('#taskHighlightPerson');
   if(project){const keep=selectedProjectId;project.innerHTML='<option value="">All projects</option>'+liveScheduleItems.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.date||'')} · ${escapeHtml(item.title||'Untitled project')}</option>`).join('');project.value=keep;}
   if(person){const keep=selectedPersonId;person.innerHTML='<option value="">All team members</option>'+liveMembers.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.fullName||item.id)}</option>`).join('');person.value=keep;}
+  if(highlight){const keep=selectedHighlightName;highlight.innerHTML='<option value="">Select your name</option>'+[...new Set(liveMembers.map(item=>item.fullName).filter(Boolean))].sort().map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');highlight.value=keep;}
 }
 function setupTaskViews(){
   $$('[data-task-view]').forEach(button=>button.addEventListener('click',()=>{
@@ -330,6 +272,7 @@ function setupTaskViews(){
   }));
   $('#taskProjectFilter')?.addEventListener('change',event=>{selectedProjectId=event.target.value;renderTasks();});
   $('#taskPersonFilter')?.addEventListener('change',event=>{selectedPersonId=event.target.value;renderTasks();});
+  $('#taskHighlightPerson')?.addEventListener('change',event=>{selectedHighlightName=event.target.value;renderTasks();});
   refreshTaskViewOptions();
 }
 function setupFilters() {
@@ -357,35 +300,6 @@ function setupMobileNavigation() {
     toggle.setAttribute("aria-expanded", "false");
     toggle.innerHTML = 'Menu <span aria-hidden="true">☰</span>';
   }));
-}
-
-function setupChecklistReset() {
-  $("#resetChecklist").addEventListener("click", async () => {
-    if (!window.confirm("Clear the personal checklist on this browser?")) return;
-    const previous = [...completedChecklistItems];
-    completedChecklistItems = [];
-    renderChecklist();
-
-    if (firebaseConnected && firebaseDb && anonymousUser && firebaseModules) {
-      try {
-        await firebaseModules.setDoc(firebaseModules.doc(firebaseDb, "personalChecklists", anonymousUser.uid), {
-          completed: [],
-          updatedAt: firebaseModules.serverTimestamp()
-        }, { merge: true });
-      } catch (error) {
-        console.error("Checklist reset failed:", error);
-        completedChecklistItems = previous;
-        renderChecklist();
-        showToast("The checklist could not be reset. Please try again.");
-        return;
-      }
-    } else if (!isFirebaseConfigured()) {
-      saveLocal(CHECKLIST_STORAGE_KEY, []);
-    } else {
-      completedChecklistItems = previous; renderChecklist(); showToast("Firebase is not connected. The checklist was not reset."); return;
-    }
-    showToast("Your checklist has been reset.");
-  });
 }
 
 function updateCountdown() {
@@ -451,7 +365,7 @@ async function connectFirebase() {
       },
       error => console.error("Task definitions listener failed:", error)
     );
-    setConnectionLabel("FIREBASE SYNC", "Connected. Shared task progress and personal checklist sync through Firebase.");
+    setConnectionLabel("FIREBASE SYNC", "Connected. Shared team task progress syncs through Firebase.");
 
     firestoreModule.onSnapshot(firestoreModule.collection(firebaseDb, "taskProgress"), snapshot => {
       taskStates = Object.fromEntries(tasks.map(task => [task.id, "todo"]));
@@ -467,17 +381,7 @@ async function connectFirebase() {
       showToast("Shared task progress could not be loaded. Check Firestore rules.");
     });
 
-    firestoreModule.onSnapshot(firestoreModule.doc(firebaseDb, "personalChecklists", anonymousUser.uid), snapshot => {
-      const record = snapshot.exists() ? snapshot.data() : {};
-      const validIds = new Set(checklistGroups.flatMap(group => group.items.map(item => item.id)));
-      completedChecklistItems = Array.isArray(record.completed)
-        ? record.completed.filter(itemId => validIds.has(itemId))
-        : [];
-      renderChecklist();
-    }, error => {
-      console.error("Personal checklist listener failed:", error);
-      showToast("Your personal checklist could not be loaded.");
-    });
+
   } catch (error) {
     console.error("Firebase connection failed:", error);
     firebaseDb = null;
@@ -496,15 +400,12 @@ function initialise() {
     task.id,
     VALID_STATUSES.includes(savedTasks[task.id]) ? savedTasks[task.id] : "todo"
   ]));
-  completedChecklistItems = isFirebaseConfigured() ? [] : readLocal(CHECKLIST_STORAGE_KEY, []);
 
   setupScheduleTabs();
   setupFilters();
   setupTaskViews();
   setupMobileNavigation();
-  setupChecklistReset();
   renderTasks();
-  renderChecklist();
   updateCountdown();
   connectFirebase();
 }

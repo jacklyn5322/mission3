@@ -22,38 +22,28 @@ function renderSchedule(records) {
     .filter(item => String(item.dayNumber ?? item.day ?? '') === activeTab || (isPreparation && item.kind === 'preparation'))
     .sort((a,b)=>scheduleMinutes(a.startTime || a.time)-scheduleMinutes(b.startTime || b.time));
 
-  if (!dayRecords.length) {
-    host.innerHTML = `<div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Confirmed programme'}</h4><p>Latest information from the Mission 3 organiser</p></div><span class="flow-state">LIVE DATA</span></div><p class="flow-note">No published programme items for this date yet.</p>`;
-    return;
-  }
-
-  const tableRows = dayRecords.map(item => `
-    <tr>
-      <td>${esc(item.startTime||item.time||item.date||'TBC')}${item.endTime?` – ${esc(item.endTime)}`:''}</td>
-      <td>${esc(item.title||item.item||item.checkpoint||'')}</td>
-      <td>${esc(item.description||item.details||'')}</td>
-      <td>${esc(item.venue||item.address||'TBC')}<br><strong>${esc(item.lead||item.leadNames?.join(', ')||'')}</strong></td>
-    </tr>`).join('');
-
-  const mobileCards = dayRecords.map(item => {
-    const time = isPreparation ? (item.date||item.startTime||item.time||'TBC') : `${item.startTime||item.time||'TBC'}${item.endTime?` – ${item.endTime}`:''}`;
-    const title = item.title||item.item||item.checkpoint||'';
-    const details = item.description||item.details||'';
-    const venue = item.venue||item.address||'';
-    const lead = item.lead||(Array.isArray(item.leadNames)?item.leadNames.join(', '):'');
-    return `<article class="schedule-mobile-card">
-      <div class="schedule-mobile-time">${esc(time)}</div>
-      <h5>${esc(title)}</h5>
-      ${details?`<p>${esc(details)}</p>`:''}
-      ${!isPreparation && venue?`<div class="schedule-mobile-meta"><span>VENUE</span><strong>${esc(venue)}</strong></div>`:''}
-      ${lead?`<div class="schedule-mobile-meta"><span>${isPreparation?'RESPONSIBLE LEAD':'LEAD'}</span><strong>${esc(lead)}</strong></div>`:''}
+  const cards = dayRecords.map((item,index) => {
+    const time = isPreparation ? (item.date || item.startTime || item.time || 'DATE TBC') : `${item.startTime || item.time || 'TIME TBC'}${item.endTime ? ` – ${item.endTime}` : ''}`;
+    const title = item.title || item.item || item.checkpoint || 'Untitled activity';
+    const description = item.description || item.details || '';
+    const steps = String(item.flow || '').split(/\r?\n/).map(step=>step.trim()).filter(Boolean);
+    const venue = item.venue || item.address || '';
+    const lead = item.lead || (Array.isArray(item.leadNames) ? item.leadNames.join(', ') : '');
+    return `<article class="programme-activity-card">
+      <div class="programme-activity-time"><span>${String(index+1).padStart(2,'0')}</span><strong>${esc(time)}</strong></div>
+      <div class="programme-activity-main">
+        <div class="programme-activity-heading"><div><span class="programme-activity-kicker">${isPreparation ? 'PREPARATION CHECKPOINT' : 'MAIN ACTIVITY'}</span><h5>${esc(title)}</h5></div><span class="programme-activity-dot" aria-hidden="true"></span></div>
+        ${description ? `<p class="programme-activity-description">${esc(description)}</p>` : ''}
+        ${steps.length ? `<div class="programme-subactivities"><div class="programme-subactivities-label">ACTIVITY FLOW <span>${steps.length} STEPS</span></div><ol>${steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></div>` : ''}
+        ${item.dressCode ? `<div class="programme-dress-code"><span>ATTIRE</span><strong>${esc(item.dressCode)}</strong></div>` : ''}
+        ${(venue || lead) ? `<div class="programme-activity-meta">${venue ? `<div><span>VENUE</span><strong>${esc(venue)}</strong></div>` : ''}${lead ? `<div><span>${isPreparation?'RESPONSIBLE LEAD':'LEAD'}</span><strong>${esc(lead)}</strong></div>` : ''}</div>` : ''}
+      </div>
     </article>`;
   }).join('');
 
   host.innerHTML = `
-    <div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Confirmed programme'}</h4><p>Latest information from the Mission 3 organiser</p></div><span class="flow-state">LIVE DATA</span></div>
-    <div class="flow-table-wrap"><table class="flow-table"><thead><tr><th>${isPreparation?'DATE':'TIME'}</th><th>${isPreparation?'CHECKPOINT':'ACTIVITY'}</th><th>DETAILS</th><th>VENUE / LEAD</th></tr></thead><tbody>${tableRows}</tbody></table></div>
-    <div class="schedule-mobile-list">${mobileCards}</div>`;
+    <div class="flow-heading"><div><h4>${isPreparation?'Preparation checkpoints':'Confirmed programme'}</h4><p>Each main activity is followed by its own step-by-step flow.</p></div><span class="flow-state">LIVE DATA</span></div>
+    ${cards ? `<div class="programme-activity-list">${cards}</div>` : `<div class="programme-empty-state"><span class="programme-empty-icon">＋</span><h5>${isPreparation?'Preparation plan in progress':'Programme details are being prepared'}</h5><p>No activities have been published for this date yet. Confirmed main activities and their sub-steps will appear here.</p></div>`}`;
 }
 
 function renderFlights(records) {
@@ -100,16 +90,6 @@ function renderMembers(records) {
   const section=ensureExtraSection('team-members','Meet the Mission 3 team','09 / TEAM MEMBERS');
   section.querySelector('.dynamic-content').innerHTML=records.length?`<div class="logistics-grid">${records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map(item=>`<article class="logistics-card">${item.photoURL?`<img src="${esc(item.photoURL)}" alt="${esc(item.fullName)}" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px">`:''}<h3>${esc(item.fullName)}</h3><p>${esc([item.position,item.organization,item.country].filter(Boolean).join(' · '))}</p></article>`).join('')}</div>`:'<p class="muted">Team profiles will be published when confirmed.</p>';
 }
-function renderAnnouncements(records) {
-  const section=ensureExtraSection('announcements','Latest Mission updates','10 / ANNOUNCEMENTS');
-  const now=Date.now(); const visible=records.filter(item=>!item.expiresAt || new Date(item.expiresAt.toDate?item.expiresAt.toDate():item.expiresAt).getTime()>now).sort((a,b)=>(b.publishedAt?.seconds||0)-(a.publishedAt?.seconds||0));
-  section.querySelector('.dynamic-content').innerHTML=visible.length?visible.map(item=>`<article class="surface-panel" style="padding:20px;margin:12px 0"><span class="panel-eyebrow">${esc(item.category||'MISSION UPDATE')}</span><h3>${esc(item.title)}</h3><p>${esc(item.content)}</p></article>`).join(''):'<p class="muted">There are no new announcements at the moment.</p>';
-}
-function renderTransportation(records) {
-  const section=ensureExtraSection('transportation','Transportation arrangements','11 / TRANSPORTATION');
-  section.querySelector('.dynamic-content').innerHTML=records.length?`<div class="responsive-table"><table class="data-table"><thead><tr><th>DATE</th><th>PICKUP</th><th>FROM</th><th>TO</th><th>VEHICLE</th><th>NOTES</th></tr></thead><tbody>${records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map(item=>`<tr><td>${esc(item.date||'')}</td><td>${esc(item.pickupTime||'')}</td><td>${esc(item.pickupLocation||'')}</td><td>${esc(item.dropoffLocation||'')}</td><td>${esc(item.vehicleType||'')}</td><td>${esc(item.notes||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Transportation details will be published when confirmed.</p>';
-}
-
 export function subscribePublicData(db, fs) {
   const unsubscribers=[];
   let scheduleTabsBound = false;
@@ -128,10 +108,7 @@ export function subscribePublicData(db, fs) {
   // Room assignments are part of the public team itinerary and are displayed below the hotel profile.
   watch('logistics',records=>renderCards('logistics',records,'logistics'),false);
   watch('dressCode',records=>renderCards('dress-code',records,'dress'),false);
-  watch('contingencies',records=>renderCards('contingency',records,'risk'),false);
   watch('members',renderMembers,false);
-  watch('announcements',renderAnnouncements,false);
-  watch('transportation',renderTransportation,false);
   watch('mission',records=>{
     const item=records.find(x=>x.id==='mission-03')||records[0]; if(!item)return;
     const description=$('.hero-description'); if(description&&item.description)description.textContent=item.description;
