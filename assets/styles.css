@@ -2288,7 +2288,7 @@ button, select, input, textarea { max-width: 100%; }
 
 /* Approved mobile navigation and programme-detail usability adjustments */
 @media (max-width: 620px) {
-  .mission-nav-wrap { position: relative; top: auto; }
+  .mission-nav-wrap { position: sticky; top: 0; z-index: 1000; }
   .mission-nav-wrap .primary-nav {
     display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center;
     width: 100%; min-height: 58px; padding: 7px 12px; gap: 7px;

@@ -309,10 +309,71 @@ function setupPageNavigation() {
   if (!nav) return;
   const links = $$('a[data-page-view]', nav);
   const sections = links.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
-  const activate = id => links.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${id}`));
-  links.forEach(link => link.addEventListener('click', () => activate(link.dataset.pageView)));
+  const mobileQuery = window.matchMedia('(max-width: 620px)');
+  let activeMobileView = 'schedule';
+
+  const activate = id => {
+    activeMobileView = id;
+    links.forEach(link => {
+      link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+      link.setAttribute('aria-current', link.getAttribute('href') === `#${id}` ? 'page' : 'false');
+    });
+  };
+
+  const showMobileView = id => {
+    if (!sections.some(section => section.id === id)) return;
+    activeMobileView = id;
+    document.body.classList.add('mobile-page-tabs');
+    sections.forEach(section => {
+      section.hidden = section.id !== id;
+    });
+    activate(id);
+  };
+
+  const syncViewportMode = () => {
+    if (mobileQuery.matches) {
+      const hashId = window.location.hash.slice(1);
+      const initialId = sections.some(section => section.id === hashId) ? hashId : activeMobileView;
+      showMobileView(initialId);
+    } else {
+      document.body.classList.remove('mobile-page-tabs');
+      sections.forEach(section => { section.hidden = false; });
+      activate(activeMobileView);
+    }
+  };
+
+  links.forEach(link => link.addEventListener('click', event => {
+    if (!mobileQuery.matches) {
+      activate(link.dataset.pageView);
+      return;
+    }
+    event.preventDefault();
+    const currentScrollY = window.scrollY;
+    showMobileView(link.dataset.pageView);
+    requestAnimationFrame(() => window.scrollTo(0, currentScrollY));
+  }));
+
+  // Keep existing in-page calls to a section working on mobile, but switch the
+  // visible panel instead of allowing the browser to jump to an anchor.
+  document.addEventListener('click', event => {
+    if (!mobileQuery.matches) return;
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || nav.contains(anchor)) return;
+    const targetId = anchor.getAttribute('href').slice(1);
+    if (!sections.some(section => section.id === targetId)) return;
+    event.preventDefault();
+    const currentScrollY = window.scrollY;
+    showMobileView(targetId);
+    requestAnimationFrame(() => window.scrollTo(0, currentScrollY));
+  });
+
+  syncViewportMode();
+  if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', syncViewportMode);
+  else mobileQuery.addListener(syncViewportMode);
+
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
+      if (mobileQuery.matches) return;
       const visible = entries.filter(entry => entry.isIntersecting).sort((a,b) => b.intersectionRatio-a.intersectionRatio)[0];
       if (visible) activate(visible.target.id);
     }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, .15, .35, .6] });
