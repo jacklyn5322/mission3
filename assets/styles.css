@@ -2309,3 +2309,21 @@ button, select, input, textarea { max-width: 100%; }
   .programme-detail-list { gap: 9px; }
   .programme-detail-item { border-radius: 10px; }
 }
+
+/* Mission 3 approved mobile navigation correction */
+@media (max-width: 620px) {
+  .mission-nav-wrap .primary-nav {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  .mission-nav-wrap .primary-nav a {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+}
