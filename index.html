@@ -7,7 +7,7 @@
   <meta name="description" content="APDC Team Laos Mission 03 planning and coordination website.">
   <title>APDC Mission 03 | Team Laos</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/styles.css?v=15.8">
+  <link rel="stylesheet" href="assets/styles.css?v=15.9">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -48,10 +48,6 @@
           <p class="hero-description">Four days of connection, collaboration and shared progress. One team, moving forward together.</p>
           <p class="hero-slogan">STRONGER <span>TOGETHER</span></p>
           <p id="missionCountdown" class="mission-countdown" aria-live="polite"></p>
-        <div class="hero-cta">
-            <a class="button button-yellow" href="#schedule">Explore the programme <span aria-hidden="true">↘</span></a>
-            <a class="hero-link" href="#tasks">View team tasks <span aria-hidden="true">→</span></a>
-          </div>
         </div>
         <div class="mission-emblem mission-team-logo">
           <img src="assets/logos/logo2-hero.png" alt="2026–2027 APDC Team Laos — Stronger Together" class="mission-team-logo-image">
@@ -118,7 +114,6 @@
           <div class="task-counts">
             <div><strong id="taskSummaryDone">0</strong><span>COMPLETED</span></div>
             <div><strong id="taskSummaryActive">0</strong><span>IN PROGRESS</span></div>
-            <div><strong id="taskSummaryTodo">8</strong><span>NOT STARTED</span></div>
           </div>
           <div class="task-progress-overview"><div class="progress-topline"><span>OVERALL COMPLETION</span><strong id="taskSummaryText">0% complete</strong></div><div class="progress-track"><span id="taskSummaryBar"></span></div></div>
         </div>
@@ -130,7 +125,6 @@
         <div class="task-toolbar">
           <div class="filter-tabs" role="group" aria-label="Filter task progress">
             <button type="button" class="filter-tab active" data-filter="all">All progress <span id="filterAllCount">8</span></button>
-            <button type="button" class="filter-tab" data-filter="todo">Not started</button>
             <button type="button" class="filter-tab" data-filter="in_progress">In progress</button>
             <button type="button" class="filter-tab" data-filter="done">Completed</button>
           </div>
@@ -225,6 +219,6 @@
   </main>
   <dialog id="programmeDetailDialog" class="programme-detail-dialog"><div class="programme-detail-heading"><div><p class="overline">DAILY PROGRAMME DETAILS</p><h2 id="programmeDetailTitle"></h2></div><button type="button" id="closeProgrammeDetail" aria-label="Close">×</button></div><div class="programme-detail-search"><label for="programmeDetailPersonSelect">Select your name</label><select id="programmeDetailPersonSelect"><option value="">Select your name</option></select></div><div id="programmeDetailBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=15.7"></script>
+<script type="module" src="js/app.js?v=15.9"></script>
 </body>
 </html>

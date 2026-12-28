@@ -5,7 +5,7 @@ import {
   preMissionPlaceholders
 } from "./data.js";
 import { firebaseConfig, isFirebaseConfigured, appCheckSiteKey, isAppCheckConfigured } from "./firebase-config.js";
-import { subscribePublicData } from "./services/public-data.js";
+import { subscribePublicData } from "./services/public-data.js?v=15.9";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -20,7 +20,7 @@ let selectedPersonId = "";
 let selectedHighlightName = "";
 let liveScheduleItems = [];
 let liveMembers = [];
-let taskStates = Object.fromEntries(tasks.map(task => [task.id, "todo"]));
+let taskStates = Object.fromEntries(tasks.map(task => [task.id, "in_progress"]));
 let firebaseDb = null;
 let anonymousUser = null;
 let firebaseModules = null;
@@ -70,27 +70,22 @@ function setConnectionLabel(text, description = "") {
 }
 
 function getStatusLabel(status) {
-  if (status === "done") return "COMPLETED";
-  if (status === "in_progress") return "IN PROGRESS";
-  return "NOT STARTED";
+  return status === "done" ? "COMPLETED" : "IN PROGRESS";
 }
 
 function getNextAction(status) {
-  if (status === "todo") return "Start task";
-  if (status === "in_progress") return "Mark complete";
-  return "Reopen task";
+  return status === "done" ? "" : "Mark complete";
 }
 
 function renderTaskStats() {
   const values = Object.values(taskStates);
   const done = values.filter(value => value === "done").length;
-  const active = values.filter(value => value === "in_progress").length;
+  const active = values.filter(value => value !== "done").length;
   const total = tasks.length;
   const percent = total ? Math.round((done / total) * 100) : 0;
 
   $("#taskSummaryDone").textContent = String(done);
   $("#taskSummaryActive").textContent = String(active);
-  $("#taskSummaryTodo").textContent = String(total - done - active);
   $("#taskSummaryBar").style.width = `${percent}%`;
   $("#taskSummaryText").textContent = `${percent}% complete`;
   $("#filterAllCount").textContent = String(total);
@@ -99,11 +94,11 @@ function renderTaskStats() {
 function renderTasks() {
   const root = $("#taskList");
   const viewTasks = tasks.filter(task => {
-    const status = taskStates[task.id] || "todo";
+    const status = taskStates[task.id] === "done" ? "done" : "in_progress";
     return selectedFilter === "all" || status === selectedFilter;
   });
   const renderCard = task => {
-    const status = taskStates[task.id] || "todo";
+    const status = taskStates[task.id] === "done" ? "done" : "in_progress";
     const index = tasks.indexOf(task) + 1;
     const linked = liveScheduleItems.find(item => item.id === task.scheduleId);
     const projectTitle = linked?.title || "General tasks";
@@ -112,7 +107,7 @@ function renderTasks() {
       <div class="task-card-head"><span class="task-index">${String(index).padStart(2, "0")}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div>
       <div class="task-copy"><h3>${escapeHtml(task.title || "Untitled task")}</h3><p>${escapeHtml(task.description || "Task details will be added by the organiser.")}</p></div>
       <div class="task-project-label">${escapeHtml(task.projectDate || linked?.date || "Date TBC")} · ${escapeHtml(projectTitle)}</div>
-      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(owners.join(", ") || task.owner || "To be assigned")}</strong></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button></div>
+      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(owners.join(", ") || task.owner || "To be assigned")}</strong></div>${status !== "done" ? `<button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">Mark complete <span aria-hidden="true">→</span></button>` : ""}</div>
     </article>`;
   };
   let markup = "";
@@ -136,8 +131,8 @@ function renderTasks() {
       <article class="task-group-card">
         <header class="task-group-heading"><h3>${escapeHtml(name)}</h3><span>${items.length} TASK${items.length === 1 ? "" : "S"}</span></header>
         <ul class="task-group-list">${items.map(task => {
-          const status = taskStates[task.id] || "todo";
-          return `<li class="task-list-row"><div><strong>${escapeHtml(task.title || "Untitled task")}</strong><p>${escapeHtml(task.description || "")}</p><span class="task-status ${status}">${getStatusLabel(status)}</span></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></li>`;
+          const status = taskStates[task.id] === "done" ? "done" : "in_progress";
+          return `<li class="task-list-row"><div><strong>${escapeHtml(task.title || "Untitled task")}</strong><p>${escapeHtml(task.description || "")}</p><span class="task-status ${status}">${getStatusLabel(status)}</span></div>${status !== "done" ? `<button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">Mark complete →</button>` : ""}</li>`;
         }).join("")}</ul>
       </article>`).join("");
   } else {
@@ -152,8 +147,9 @@ async function changeTaskStatus(taskId) {
   const task = tasks.find(item => item.id === taskId);
   if (!task) return;
 
-  const previous = taskStates[taskId] || "todo";
-  const next = previous === "todo" ? "in_progress" : previous === "in_progress" ? "done" : "todo";
+  const previous = taskStates[taskId] === "done" ? "done" : "in_progress";
+  if (previous === "done") return;
+  const next = "done";
   taskStates[taskId] = next;
   renderTasks();
 
@@ -448,8 +444,8 @@ async function connectFirebase() {
         const liveTasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
         if (liveTasks.length) {
           tasks = liveTasks.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-          for (const task of tasks) if (!VALID_STATUSES.includes(taskStates[task.id])) taskStates[task.id] = "todo";
-          taskStates = Object.fromEntries(tasks.map(task => [task.id, taskStates[task.id] || "todo"]));
+          for (const task of tasks) if (!VALID_STATUSES.includes(taskStates[task.id])) taskStates[task.id] = "in_progress";
+          taskStates = Object.fromEntries(tasks.map(task => [task.id, taskStates[task.id] === "done" ? "done" : "in_progress"]));
           renderTasks();
         }
       },
@@ -458,11 +454,11 @@ async function connectFirebase() {
     setConnectionLabel("FIREBASE SYNC", "Connected. Shared team task progress syncs through Firebase.");
 
     firestoreModule.onSnapshot(firestoreModule.collection(firebaseDb, "taskProgress"), snapshot => {
-      taskStates = Object.fromEntries(tasks.map(task => [task.id, "todo"]));
+      taskStates = Object.fromEntries(tasks.map(task => [task.id, "in_progress"]));
       snapshot.forEach(documentSnapshot => {
         const record = documentSnapshot.data();
         if (tasks.some(task => task.id === documentSnapshot.id) && VALID_STATUSES.includes(record.status)) {
-          taskStates[documentSnapshot.id] = record.status;
+          taskStates[documentSnapshot.id] = record.status === "done" ? "done" : "in_progress";
         }
       });
       renderTasks();
@@ -488,7 +484,7 @@ function initialise() {
   const savedTasks = isFirebaseConfigured() ? {} : readLocal(TASK_STORAGE_KEY, {});
   taskStates = Object.fromEntries(tasks.map(task => [
     task.id,
-    VALID_STATUSES.includes(savedTasks[task.id]) ? savedTasks[task.id] : "todo"
+    savedTasks[task.id] === "done" ? "done" : "in_progress"
   ]));
 
   setupScheduleTabs();

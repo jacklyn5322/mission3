@@ -2037,6 +2037,8 @@ button, select, input, textarea { max-width: 100%; }
   .mission-nav-wrap .primary-nav a { flex: 0 0 auto; min-height: 46px; padding: 9px 14px; font-size: 14px; }
   .hero-mission-v9 { padding-top: 30px; padding-bottom: 22px; }
   .hero-mission-v9 .hero-inner { display: flex; flex-direction: column; min-height: 0; gap: 24px; padding-top: 26px; padding-bottom: 20px; }
+  .mission-team-logo { order: -1; width: min(42vw, 170px); padding: 0; margin: 0 auto -8px; }
+  .mission-team-logo-image { max-height: 150px; }
   .hero-mission-v9 .hero-copy { width: 100%; text-align: left; }
   .hero-mission-v9 .hero-copy .overline { justify-content: flex-start; font-size: 10px; line-height: 1.5; }
   .hero-mission-v9 .hero-label { margin: 18px 0 10px; font-size: 10px; text-align: left; }
@@ -2326,4 +2328,35 @@ button, select, input, textarea { max-width: 100%; }
     flex: 0 0 auto !important;
     white-space: nowrap !important;
   }
+}
+
+
+/* Mission 3 approved Dress Code display */
+.programme-dress-code,
+.programme-parent-dress-code {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  color: #34415a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.programme-dress-code strong,
+.programme-parent-dress-code strong {
+  color: #66728a;
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.programme-parent-dress-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid #EFC40F;
+  border-radius: 7px;
+  background: #f4f6fa;
 }
