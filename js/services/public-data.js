@@ -17,6 +17,16 @@ function scheduleMinutes(value){const m=String(value||'').match(/(\d{1,2}):(\d{2
 let publicSubitems = [];
 let publicFlights = [];
 let selectedProgrammePerson = '';
+let publicMembers = [];
+function dateTimeParts(value) {
+  if (!value) return { date: 'DATE TBC', time: 'TIME TBC' };
+  const date = value.toDate ? value.toDate() : new Date(value);
+  if (Number.isNaN(date.getTime())) return { date: String(value), time: '' };
+  return {
+    date: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Vientiane', dateStyle: 'full' }).format(date),
+    time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Vientiane', timeStyle: 'short' }).format(date)
+  };
+}
 function renderTravelMovement(kind) {
   const arrival = kind === 'arrival';
   const rows = publicFlights.filter(item => arrival ? item.arrivalAt : item.departureAt);
@@ -24,7 +34,7 @@ function renderTravelMovement(kind) {
   const intro = arrival ? 'Arrival information for the delegation.' : 'Departure information for the delegation.';
   return `<section class="programme-travel-block ${arrival ? 'arrival-block' : 'departure-block'}">
     <div class="programme-travel-heading"><div><span>${arrival ? 'WELCOME TO VIENTIANE' : 'SAFE TRAVELS'}</span><h4>${title}</h4><p>${intro}</p></div><strong>${rows.length} ${rows.length === 1 ? 'RECORD' : 'RECORDS'}</strong></div>
-    ${rows.length ? `<div class="programme-travel-list">${rows.map(item => `<article class="programme-travel-row"><div><strong>${esc((item.memberNames || []).join(', ') || 'Team member')}</strong><small>${arrival ? 'ARRIVAL' : 'DEPARTURE'}</small></div><time>${esc(dateLabel(arrival ? item.arrivalAt : item.departureAt) || 'TIME TBC')}</time></article>`).join('')}</div>` : `<p class="programme-travel-empty">Flight ${arrival ? 'arrival' : 'departure'} details will appear here when confirmed in the admin dashboard.</p>`}
+    ${rows.length ? `<div class="programme-travel-list">${rows.map(item => { const parts = dateTimeParts(arrival ? item.arrivalAt : item.departureAt); return `<article class="programme-travel-row"><div><strong>${esc((item.memberNames || []).join(', ') || 'Team member')}</strong><small>${arrival ? 'ARRIVAL' : 'DEPARTURE'}</small></div><time><span class="programme-travel-date">${esc(parts.date)}</span>${parts.time ? `<span class="programme-travel-time">${esc(parts.time)}</span>` : ''}</time></article>`; }).join('')}</div>` : `<p class="programme-travel-empty">Flight ${arrival ? 'arrival' : 'departure'} details will appear here when confirmed in the admin dashboard.</p>`}
   </section>`;
 }
 function renderSchedule(records) {
@@ -51,7 +61,20 @@ function openProgrammeDetail(parentId, records){
   const dialog=$('#programmeDetailDialog'); if(!dialog)return;
   const subs=publicSubitems.filter(x=>x.parentId===parentId).sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));
   $('#programmeDetailTitle').textContent=parent.title||'Programme details';
-  $('#programmeDetailBody').innerHTML=subs.length?`<div class="programme-detail-list">${subs.map((x,i)=>`<article class="programme-detail-item ${selectedProgrammePerson && x.responsiblePersonId===selectedProgrammePerson?'programme-person-match':''}"><div class="programme-detail-time">${esc(x.time||'TIME TBC')}</div><div><h3>${esc(x.activityName||x.title||'Activity')}</h3>${x.description?`<p>${esc(x.description)}</p>`:''}<dl>${x.location?`<div><dt>LOCATION</dt><dd>${esc(x.location)}</dd></div>`:''}${x.responsiblePerson?`<div><dt>RESPONSIBLE PERSON</dt><dd>${esc(x.responsiblePerson)}</dd></div>`:''}</dl></div></article>`).join('')}</div>`:`<p class="programme-empty-state">Detailed sub-itinerary has not been added yet.</p>`;
+  const personSelect=$('#programmeDetailPersonSelect');
+  if(personSelect){
+    const current=personSelect.value || selectedProgrammePerson;
+    personSelect.innerHTML='<option value="">Select your name</option>'+publicMembers.map(member=>`<option value="${esc(member.id)}">${esc(member.fullName||member.id)}</option>`).join('');
+    personSelect.value=current;
+  }
+  const renderDetails=(personId='')=>{
+    const selected=publicMembers.find(member=>member.id===personId);
+    const selectedName=selected?.fullName||'';
+    const filtered=subs.filter(item=>!personId || item.responsiblePersonId===personId || (selectedName && item.responsiblePerson===selectedName));
+    $('#programmeDetailBody').innerHTML=filtered.length?`<div class="programme-detail-list">${filtered.map(x=>`<article class="programme-detail-item ${personId && (x.responsiblePersonId===personId || (selectedName && x.responsiblePerson===selectedName))?'programme-person-match':''}"><div class="programme-detail-time">${esc(x.time||'TIME TBC')}</div><div><h3>${esc(x.activityName||x.title||'Activity')}</h3>${x.description?`<p>${esc(x.description)}</p>`:''}<dl>${x.location?`<div><dt>LOCATION</dt><dd>${esc(x.location)}</dd></div>`:''}${x.responsiblePerson?`<div><dt>RESPONSIBLE PERSON</dt><dd>${esc(x.responsiblePerson)}</dd></div>`:''}</dl></div></article>`).join('')}</div>`:`<p class="programme-empty-state">${subs.length?'No activities are assigned to this team member.':'Detailed sub-itinerary has not been added yet.'}</p>`;
+  };
+  renderDetails(personSelect?.value||selectedProgrammePerson);
+  if(personSelect) personSelect.onchange=()=>renderDetails(personSelect.value);
   if(!dialog.open)dialog.showModal();
 }
 
@@ -114,7 +137,7 @@ export function subscribePublicData(db, fs) {
   };
   watch('schedule',records=>{currentScheduleRecords=records;renderSchedule(currentScheduleRecords);if(!scheduleTabsBound){$$('.day-tab').forEach(tab=>tab.addEventListener('click',()=>renderSchedule(currentScheduleRecords)));scheduleTabsBound=true;}},false);
   watch('scheduleSubitems',records=>{publicSubitems=records;renderSchedule(currentScheduleRecords);},false);
-  watch('members',records=>{const select=$('#programmePersonSelect');if(select){const current=selectedProgrammePerson;select.innerHTML='<option value="">Select your name</option>'+records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map(m=>`<option value="${esc(m.id)}">${esc(m.fullName||m.id)}</option>`).join('');select.value=current;}renderSchedule(currentScheduleRecords);},false);
+  watch('members',records=>{publicMembers=records.slice().sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));const select=$('#programmePersonSelect');if(select){const current=selectedProgrammePerson;select.innerHTML='<option value="">Select your name</option>'+records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map(m=>`<option value="${esc(m.id)}">${esc(m.fullName||m.id)}</option>`).join('');select.value=current;}renderSchedule(currentScheduleRecords);},false);
   $('#programmePersonSelect')?.addEventListener('change',e=>{selectedProgrammePerson=e.target.value;renderSchedule(currentScheduleRecords);});
   $('#closeProgrammeDetail')?.addEventListener('click',()=>$('#programmeDetailDialog')?.close());
   $('#programmeDetailDialog')?.addEventListener('click',e=>{if(e.target.id==='programmeDetailDialog')e.target.close();});

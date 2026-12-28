@@ -2202,3 +2202,110 @@ button, select, input, textarea { max-width: 100%; }
 @media(max-width:390px){
   #team-members .team-member-grid{grid-template-columns:1fr}
 }
+
+
+/* Mission 3 requested refinements — original transparent team logos */
+.logo-slot-laos {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding: 5px !important;
+}
+.logo-slot-laos img {
+  background: transparent !important;
+  mix-blend-mode: normal;
+  object-fit: contain;
+}
+.mission-team-logo-image {
+  background: transparent !important;
+}
+
+/* Search within the selected sub-itinerary */
+.programme-detail-search {
+  display: grid;
+  gap: 7px;
+  padding: 15px 0 2px;
+}
+.programme-detail-search label {
+  color: #526078;
+  font-size: 12px;
+  font-weight: 800;
+}
+.programme-detail-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid #d7e0e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #17213a;
+  font: inherit;
+}
+.programme-detail-search input:focus {
+  outline: 2px solid rgba(7,143,202,.22);
+  border-color: #078fca;
+}
+
+/* Flight date and time are separate, readable fields */
+.programme-travel-block {
+  margin-bottom: 30px;
+  padding: 24px;
+}
+.programme-travel-block + .programme-travel-block {
+  margin-top: 30px;
+}
+.programme-travel-row {
+  align-items: center;
+  gap: 20px;
+  padding: 17px 18px;
+}
+.programme-travel-row time {
+  display: grid;
+  gap: 5px;
+  min-width: 180px;
+  text-align: right;
+}
+.programme-travel-date {
+  color: #17213c;
+  font-size: 16px;
+  font-weight: 850;
+}
+.programme-travel-time {
+  color: #1c4e88;
+  font-size: 18px;
+  font-weight: 900;
+}
+.programme-travel-empty { font-size: 15px; }
+@media(max-width:700px) {
+  .programme-travel-block { margin-bottom: 22px; padding: 16px; }
+  .programme-travel-block + .programme-travel-block { margin-top: 22px; }
+  .programme-travel-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .programme-travel-row time { min-width: 0; text-align: left; }
+  .programme-travel-date { font-size: 16px; }
+  .programme-travel-time { font-size: 19px; }
+}
+
+
+/* Approved mobile navigation and programme-detail usability adjustments */
+@media (max-width: 620px) {
+  .mission-nav-wrap { position: relative; top: auto; }
+  .mission-nav-wrap .primary-nav {
+    display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center;
+    width: 100%; min-height: 58px; padding: 7px 12px; gap: 7px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mission-nav-wrap .primary-nav::-webkit-scrollbar { display: none; }
+  .mission-nav-wrap .primary-nav a {
+    flex: 0 0 auto; min-height: 42px; padding: 9px 13px;
+    border: 1px solid #e4e9ef; border-radius: 999px;
+    background: #fff; font-size: 13px; line-height: 1.2;
+  }
+  .mission-nav-wrap .primary-nav a.active { border-color: #efc40f; }
+  .programme-detail-search { display: grid; gap: 8px; margin-top: 14px; }
+  .programme-detail-search label { color: #526078; font-size: 12px; font-weight: 750; }
+  .programme-detail-search select { width: 100%; min-height: 46px; padding: 10px 38px 10px 12px; border: 1px solid #d7e0e9; border-radius: 9px; background: #fff; color: #17213a; }
+  .programme-detail-dialog { border-radius: 14px; }
+  .programme-detail-list { gap: 9px; }
+  .programme-detail-item { border-radius: 10px; }
+}
