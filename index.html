@@ -7,7 +7,7 @@
   <meta name="description" content="APDC Team Laos Mission 03 planning and coordination website.">
   <title>APDC Mission 03 | Team Laos</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/styles.css?v=15.6">
+  <link rel="stylesheet" href="assets/styles.css?v=15.7">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -225,31 +225,6 @@
   </main>
   <dialog id="programmeDetailDialog" class="programme-detail-dialog"><div class="programme-detail-heading"><div><p class="overline">DAILY PROGRAMME DETAILS</p><h2 id="programmeDetailTitle"></h2></div><button type="button" id="closeProgrammeDetail" aria-label="Close">×</button></div><div class="programme-detail-search"><label for="programmeDetailPersonSelect">Select your name</label><select id="programmeDetailPersonSelect"><option value="">Select your name</option></select></div><div id="programmeDetailBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script>
-(() => {
-  const views = ['schedule','tasks','travel','accommodation','logistics','team-members'];
-  const links = [...document.querySelectorAll('[data-page-view]')];
-  const sections = Object.fromEntries(views.map(id => [id, document.getElementById(id)]));
-  function showView(id) {
-    if (!sections[id]) id = 'schedule';
-    for (const key of views) {
-      if (sections[key]) sections[key].hidden = key !== id;
-    }
-    links.forEach(link => link.classList.toggle('active', link.dataset.pageView === id));
-    document.querySelector('.content-container')?.scrollTo?.(0,0);
-    window.scrollTo({top:0,behavior:'instant'});
-    document.body.dataset.activePage = id;
-  }
-  links.forEach(link => link.addEventListener('click', event => {
-    if (!sections[link.dataset.pageView]) return;
-    event.preventDefault(); showView(link.dataset.pageView);
-    history.replaceState(null,'',`#${link.dataset.pageView}`);
-    document.getElementById('primaryNav')?.classList.remove('open');
-    document.getElementById('mobileNavToggle')?.setAttribute('aria-expanded','false');
-  }));
-  showView(views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'schedule');
-})();
-</script>
-<script type="module" src="js/app.js?v=15.6"></script>
+<script type="module" src="js/app.js?v=15.7"></script>
 </body>
 </html>
