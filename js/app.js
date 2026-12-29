@@ -12,7 +12,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const TASK_STORAGE_KEY = "apdc-mission03-v10-task-progress-preview";
 const VALID_STATUSES = ["todo", "in_progress", "done"];
 
-let tasks = [...initialTasks];
+let tasks = isFirebaseConfigured() ? [] : [...initialTasks];
 let selectedFilter = "all";
 let selectedTaskView = "all";
 let selectedProjectId = "";
@@ -21,6 +21,7 @@ let selectedHighlightName = "";
 let liveScheduleItems = [];
 let liveMembers = [];
 let taskStates = Object.fromEntries(tasks.map(task => [task.id, "in_progress"]));
+let tasksLoaded = !isFirebaseConfigured();
 let firebaseDb = null;
 let anonymousUser = null;
 let firebaseModules = null;
@@ -92,6 +93,7 @@ function renderTaskStats() {
 }
 
 function renderTasks() {
+  if (isFirebaseConfigured() && !tasksLoaded) return;
   const root = $("#taskList");
   const viewTasks = tasks.filter(task => {
     const status = taskStates[task.id] === "done" ? "done" : "in_progress";
@@ -174,6 +176,7 @@ async function changeTaskStatus(taskId) {
 }
 
 function renderSchedule(dayId = "1") {
+  if (isFirebaseConfigured()) return;
   const selectedDay = scheduleDays.find(day => day.id === dayId) || scheduleDays[0];
   const isBeforeMission = selectedDay.id === "before";
 
@@ -440,6 +443,7 @@ async function connectFirebase() {
     firestoreModule.onSnapshot(
       firestoreModule.query(firestoreModule.collection(firebaseDb, "tasks"), firestoreModule.where("isActive", "==", true)),
       snapshot => {
+        tasksLoaded = true;
         const liveTasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
         tasks = liveTasks.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
         taskStates = Object.fromEntries(tasks.map(task => [task.id, taskStates[task.id] === "done" ? "done" : "in_progress"]));

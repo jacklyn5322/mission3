@@ -124,7 +124,7 @@
         </div>
         <div class="task-toolbar">
           <div class="filter-tabs" role="group" aria-label="Filter task progress">
-            <button type="button" class="filter-tab active" data-filter="all">All progress <span id="filterAllCount">8</span></button>
+            <button type="button" class="filter-tab active" data-filter="all">All progress <span id="filterAllCount"></span></button>
             <button type="button" class="filter-tab" data-filter="in_progress">In progress</button>
             <button type="button" class="filter-tab" data-filter="done">Completed</button>
           </div>
@@ -193,10 +193,6 @@
           <p class="section-intro">Use these work areas to collect practical arrangements for movement, venues, hospitality and team communications.</p>
         </div>
         <div class="logistics-grid">
-          <article class="logistics-card"><span class="logistics-index">01</span><span class="logistics-symbol" aria-hidden="true">↗</span><h3>Local transport</h3><p>Map pickup points, vehicle capacity, daily transfers and the contact coordinating each movement.</p><span class="card-status">DETAILS TO BE ADDED</span></article>
-          <article class="logistics-card"><span class="logistics-index">02</span><span class="logistics-symbol" aria-hidden="true">⌖</span><h3>Venue arrangements</h3><p>Record room access, seating, presentation equipment, audio, interpretation and connectivity needs.</p><span class="card-status">DETAILS TO BE ADDED</span></article>
-          <article class="logistics-card"><span class="logistics-index">03</span><span class="logistics-symbol" aria-hidden="true">✳</span><h3>Meals & hosting</h3><p>Confirm meal times, dining locations, host support, dietary needs and payment arrangements.</p><span class="card-status">DETAILS TO BE ADDED</span></article>
-          <article class="logistics-card"><span class="logistics-index">04</span><span class="logistics-symbol" aria-hidden="true">⌁</span><h3>Team communications</h3><p>Choose the main group channel and clarify who shares notices and urgent updates.</p><span class="card-status">DETAILS TO BE ADDED</span></article>
         </div>
       </section>
 
@@ -205,9 +201,7 @@
           <div><p class="overline"><span class="overline-mark"></span> 09 / TEAM MEMBERS</p><h2>Meet the Mission 3 team.</h2></div>
           <p class="section-intro">Get to know the people bringing the mission together across the APDC region.</p>
         </div>
-        <div class="dynamic-content" id="teamMembersContent">
-          <p class="muted">Team profiles will be published when confirmed.</p>
-        </div>
+        <div class="dynamic-content" id="teamMembersContent"></div>
       </section>
 
       <footer class="site-footer">
@@ -219,6 +213,6 @@
   </main>
   <dialog id="programmeDetailDialog" class="programme-detail-dialog"><div class="programme-detail-heading"><div><p class="overline">DAILY PROGRAMME DETAILS</p><h2 id="programmeDetailTitle"></h2></div><button type="button" id="closeProgrammeDetail" aria-label="Close">×</button></div><div class="programme-detail-search"><label for="programmeDetailPersonSelect">Select your name</label><select id="programmeDetailPersonSelect"><option value="">Select your name</option></select></div><div id="programmeDetailBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=16.2"></script>
+<script type="module" src="js/app.js?v=16.3"></script>
 </body>
 </html>
