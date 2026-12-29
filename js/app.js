@@ -107,7 +107,7 @@ function renderTasks() {
       <div class="task-card-head"><span class="task-index">${String(index).padStart(2, "0")}</span><span class="task-status ${status}">${getStatusLabel(status)}</span></div>
       <div class="task-copy"><h3>${escapeHtml(task.title || "Untitled task")}</h3><p>${escapeHtml(task.description || "Task details will be added by the organiser.")}</p></div>
       <div class="task-project-label">${escapeHtml(task.projectDate || linked?.date || "Date TBC")} · ${escapeHtml(projectTitle)}</div>
-      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(owners.join(", ") || task.owner || "To be assigned")}</strong></div>${status !== "done" ? `<button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">Mark complete <span aria-hidden="true">→</span></button>` : ""}</div>
+      <div class="task-footer"><div class="task-owner"><small>ASSIGNED LEAD</small><strong>${escapeHtml(owners.join(", ") || task.owner || "To be assigned")}</strong></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} <span aria-hidden="true">→</span></button></div>
     </article>`;
   };
   let markup = "";
@@ -132,7 +132,7 @@ function renderTasks() {
         <header class="task-group-heading"><h3>${escapeHtml(name)}</h3><span>${items.length} TASK${items.length === 1 ? "" : "S"}</span></header>
         <ul class="task-group-list">${items.map(task => {
           const status = taskStates[task.id] === "done" ? "done" : "in_progress";
-          return `<li class="task-list-row"><div><strong>${escapeHtml(task.title || "Untitled task")}</strong><p>${escapeHtml(task.description || "")}</p><span class="task-status ${status}">${getStatusLabel(status)}</span></div>${status !== "done" ? `<button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">Mark complete →</button>` : ""}</li>`;
+          return `<li class="task-list-row"><div><strong>${escapeHtml(task.title || "Untitled task")}</strong><p>${escapeHtml(task.description || "")}</p><span class="task-status ${status}">${getStatusLabel(status)}</span></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></li>`;
         }).join("")}</ul>
       </article>`).join("");
   } else {
