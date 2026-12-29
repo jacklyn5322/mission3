@@ -39,7 +39,7 @@ service cloud.firestore {
       allow update: if (isAdmin() || (isAnonymousVisitor() && isAllowedTask(taskId)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
         && hasValidTaskProgress();
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     // Logs are written only by trusted Admin SDK code; admins may read them.

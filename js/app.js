@@ -74,7 +74,7 @@ function getStatusLabel(status) {
 }
 
 function getNextAction(status) {
-  return status === "done" ? "" : "Mark complete";
+  return status === "done" ? "Mark incomplete" : "Mark complete";
 }
 
 function renderTaskStats() {
@@ -148,8 +148,7 @@ async function changeTaskStatus(taskId) {
   if (!task) return;
 
   const previous = taskStates[taskId] === "done" ? "done" : "in_progress";
-  if (previous === "done") return;
-  const next = "done";
+  const next = previous === "done" ? "in_progress" : "done";
   taskStates[taskId] = next;
   renderTasks();
 
