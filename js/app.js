@@ -442,12 +442,9 @@ async function connectFirebase() {
       firestoreModule.query(firestoreModule.collection(firebaseDb, "tasks"), firestoreModule.where("isActive", "==", true)),
       snapshot => {
         const liveTasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-        if (liveTasks.length) {
-          tasks = liveTasks.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-          for (const task of tasks) if (!VALID_STATUSES.includes(taskStates[task.id])) taskStates[task.id] = "in_progress";
-          taskStates = Object.fromEntries(tasks.map(task => [task.id, taskStates[task.id] === "done" ? "done" : "in_progress"]));
-          renderTasks();
-        }
+        tasks = liveTasks.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+        taskStates = Object.fromEntries(tasks.map(task => [task.id, taskStates[task.id] === "done" ? "done" : "in_progress"]));
+        renderTasks();
       },
       error => console.error("Task definitions listener failed:", error)
     );

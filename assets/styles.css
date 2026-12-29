@@ -2036,24 +2036,25 @@ button, select, input, textarea { max-width: 100%; }
   }
   .mission-nav-wrap .primary-nav a { flex: 0 0 auto; min-height: 46px; padding: 9px 14px; font-size: 14px; }
   .hero-mission-v9 { padding-top: 30px; padding-bottom: 22px; }
-  .hero-mission-v9 .hero-inner { display: flex; flex-direction: column; min-height: 0; gap: 24px; padding-top: 26px; padding-bottom: 20px; }
-  .mission-team-logo { order: -1; width: min(42vw, 170px); padding: 0; margin: 0 auto -8px; }
-  .mission-team-logo-image { max-height: 150px; }
-  .hero-mission-v9 .hero-copy { width: 100%; text-align: left; }
+  .hero-mission-v9 .hero-inner { display: flex; flex-direction: row; align-items: center; min-height: 0; gap: 10px; padding-top: 18px; padding-bottom: 14px; }
+  .hero-mission-v9 .hero-copy { order: 0; width: 62%; flex: 1 1 62%; min-width: 0; text-align: left; }
+  .mission-team-logo { order: 1; flex: 0 0 34%; width: 34%; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .mission-team-logo-image { max-height: 130px; }
   .hero-mission-v9 .hero-copy .overline { justify-content: flex-start; font-size: 10px; line-height: 1.5; }
   .hero-mission-v9 .hero-label { margin: 18px 0 10px; font-size: 10px; text-align: left; }
   .mission-title-lockup { justify-content: flex-start; gap: 10px; }
-  .mission-word { font-size: clamp(2.35rem, 11vw, 3.5rem); }
-  .mission-number { font-size: clamp(5rem, 22vw, 7rem); }
-  .hero-mission-v9 .hero-date { font-size: clamp(3.8rem, 18vw, 5.5rem); }
-  .hero-mission-v9 .hero-date-month { font-size: 1.05rem; letter-spacing: .16em; }
+  .mission-title-lockup { gap: 5px; }
+  .mission-word { font-size: clamp(1.45rem, 6.5vw, 2.2rem); }
+  .mission-number { font-size: clamp(3.1rem, 13vw, 4.4rem); }
+  .hero-mission-v9 .hero-date { font-size: clamp(2.4rem, 10vw, 3.5rem); }
+  .hero-mission-v9 .hero-date-month { font-size: .72rem; letter-spacing: .1em; }
   .hero-mission-v9 .hero-description { margin: 18px 0 0; font-size: 15px; line-height: 1.72; }
   .hero-slogan { font-size: 13px; letter-spacing: .15em; }
   .hero-mission-v9 .hero-cta { justify-content: flex-start; gap: 12px; margin-top: 22px; }
   .hero-cta .button { min-height: 46px; font-size: 13px; }
   .hero-link { font-size: 13px; }
-  .mission-team-logo { width: min(78vw, 290px); padding: 16px; border-radius: 18px; }
-  .mission-team-logo-image { max-height: 240px; }
+  .mission-team-logo { width: 34%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .mission-team-logo-image { max-height: 130px; }
   .mission-team-logo .mission-emblem-caption { font-size: 8px; letter-spacing: .14em; }
   .hero-mission-v9 .hero-bottom-line { flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; padding-top: 13px; font-size: 9px; line-height: 1.5; }
 
