@@ -5,7 +5,7 @@ import {
   preMissionPlaceholders
 } from "./data.js";
 import { firebaseConfig, isFirebaseConfigured, appCheckSiteKey, isAppCheckConfigured } from "./firebase-config.js";
-import { subscribePublicData } from "./services/public-data.js?v=15.9";
+import { subscribePublicData } from "./services/public-data.js?v=15.10";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -207,7 +207,12 @@ function renderSchedule(dayId = "1") {
     tab.tabIndex = active ? 0 : -1;
   });
 
-  if (isFirebaseConfigured()) return;
+  if (isFirebaseConfigured()) {
+    document.dispatchEvent(new CustomEvent("programme-day-change", {
+      detail: { dayId: selectedDay.id }
+    }));
+    return;
+  }
 
   const rows = isBeforeMission
     ? preMissionPlaceholders.map(item => `
