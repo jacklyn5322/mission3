@@ -129,14 +129,35 @@ function renderTasks() {
         groups.get(name).push(task);
       }
     }
-    markup = [...groups.entries()].map(([name, items]) => `
+    markup = [...groups.entries()].map(([name, items]) => {
+      const projectOwners = selectedTaskView === "project"
+        ? [...new Set(items.flatMap(task => {
+            const owners = task.ownerNames?.length
+              ? task.ownerNames
+              : (task.ownerMemberIds || []).map(id => liveMembers.find(m => m.id === id)?.fullName).filter(Boolean);
+            return owners.length ? owners : (task.owner ? [task.owner] : []);
+          }))]
+        : [];
+
+      return `
       <article class="task-group-card">
-        <header class="task-group-heading"><h3>${escapeHtml(name)}</h3><span>${items.length} TASK${items.length === 1 ? "" : "S"}</span></header>
+        <header class="task-group-heading">
+          <div class="task-group-title">
+            <h3>${escapeHtml(name)}</h3>
+            ${selectedTaskView === "project" ? `<div class="task-project-owners">${projectOwners.map(owner => `<span>${escapeHtml(owner)}</span>`).join("")}</div>` : ""}
+          </div>
+          <span>${items.length} TASK${items.length === 1 ? "" : "S"}</span>
+        </header>
         <ul class="task-group-list">${items.map(task => {
           const status = taskStates[task.id] === "done" ? "done" : "in_progress";
-          return `<li class="task-list-row"><div><strong>${escapeHtml(task.title || "Untitled task")}</strong><p>${escapeHtml(task.description || "")}</p><span class="task-status ${status}">${getStatusLabel(status)}</span></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></li>`;
+          const owners = task.ownerNames?.length
+            ? task.ownerNames
+            : (task.ownerMemberIds || []).map(id => liveMembers.find(m => m.id === id)?.fullName).filter(Boolean);
+          const ownerLabel = owners.join(", ") || task.owner || "To be assigned";
+          return `<li class="task-list-row"><div><strong>${escapeHtml(task.title || "Untitled task")}</strong><p>${escapeHtml(task.description || "")}</p>${selectedTaskView === "project" ? `<small class="task-row-owner">ASSIGNED LEAD · ${escapeHtml(ownerLabel)}</small><br>` : ""}<span class="task-status ${status}">${getStatusLabel(status)}</span></div><button type="button" class="task-action" data-cycle-task="${escapeHtml(task.id)}">${getNextAction(status)} →</button></li>`;
         }).join("")}</ul>
-      </article>`).join("");
+      </article>`;
+    }).join("");
   } else {
     markup = `<div class="task-grid">${viewTasks.map(renderCard).join("")}</div>`;
   }
@@ -176,7 +197,6 @@ async function changeTaskStatus(taskId) {
 }
 
 function renderSchedule(dayId = "1") {
-  if (isFirebaseConfigured()) return;
   const selectedDay = scheduleDays.find(day => day.id === dayId) || scheduleDays[0];
   const isBeforeMission = selectedDay.id === "before";
 
@@ -186,6 +206,8 @@ function renderSchedule(dayId = "1") {
     tab.setAttribute("aria-selected", String(active));
     tab.tabIndex = active ? 0 : -1;
   });
+
+  if (isFirebaseConfigured()) return;
 
   const rows = isBeforeMission
     ? preMissionPlaceholders.map(item => `

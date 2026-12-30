@@ -129,13 +129,12 @@ function renderMembers(records) {
 }
 export function subscribePublicData(db, fs) {
   const unsubscribers=[];
-  let scheduleTabsBound = false;
   let currentScheduleRecords = [];
   const watch=(name,callback,where=true)=>{
     const ref=fs.collection(db,name); const query=where?fs.query(ref,fs.where('isPublished','==',true)):ref;
     unsubscribers.push(fs.onSnapshot(query,snapshot=>callback(snapshot.docs.map(doc=>({id:doc.id,...doc.data()}))),error=>console.warn(`Public ${name} listener:`,error)));
   };
-  watch('schedule',records=>{currentScheduleRecords=records;renderSchedule(currentScheduleRecords);if(!scheduleTabsBound){$$('.day-tab').forEach(tab=>tab.addEventListener('click',()=>renderSchedule(currentScheduleRecords)));scheduleTabsBound=true;}},false);
+  watch('schedule',records=>{currentScheduleRecords=records;renderSchedule(currentScheduleRecords);},false);
   watch('scheduleSubitems',records=>{publicSubitems=records;renderSchedule(currentScheduleRecords);},false);
   watch('members',records=>{publicMembers=records.slice().sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0));const select=$('#programmePersonSelect');if(select){const current=selectedProgrammePerson;select.innerHTML='<option value="">Select your name</option>'+records.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)).map(m=>`<option value="${esc(m.id)}">${esc(m.fullName||m.id)}</option>`).join('');select.value=current;}renderSchedule(currentScheduleRecords);},false);
   $('#programmePersonSelect')?.addEventListener('change',e=>{selectedProgrammePerson=e.target.value;renderSchedule(currentScheduleRecords);});
